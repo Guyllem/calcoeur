@@ -38,6 +38,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     duration: const Duration(milliseconds: 300),
     reverseDuration: const Duration(milliseconds: 220),
   );
+  late final _openness = CurvedAnimation(
+    parent: _panel,
+    curve: Curves.easeOutCubic,
+    reverseCurve: Curves.easeInCubic,
+  );
   bool _isPanelOpen = false;
 
   void _togglePanel() {
@@ -51,6 +56,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
   @override
   void dispose() {
+    _openness.dispose();
     _panel.dispose();
     super.dispose();
   }
@@ -81,16 +87,6 @@ class _CalculatorScreenState extends State<CalculatorScreen>
 
   Widget _layout(double height) {
     final proportions = _Proportions(height);
-    final display = CalculatorDisplay(controller: widget.controller);
-    final keypad = RepaintBoundary(
-      child: Keypad(
-        controller: widget.controller,
-        isPanelOpen: _isPanelOpen,
-        onTogglePanel: _togglePanel,
-        heart: widget.heart,
-      ),
-    );
-    final panel = ScientificPanel(controller: widget.controller);
     return Column(
       children: [
         CalculatorTopBar(
@@ -98,46 +94,63 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           onOpenHistory: widget.onOpenHistory,
           note: widget.note,
         ),
-        Expanded(child: display),
-        const SizedBox(height: 12),
-        AnimatedBuilder(
-          animation: _panel,
-          child: panel,
-          builder: (context, panel) {
-            final progress = Curves.easeOutCubic.transform(_panel.value);
-            if (progress == 0) return const SizedBox.shrink();
-            return ClipRect(
-              child: SizedBox(
-                height: proportions.panel * progress,
-                child: OverflowBox(
-                  alignment: Alignment.topCenter,
-                  minHeight: proportions.panel,
-                  maxHeight: proportions.panel,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(9, 0, 9, 4),
-                    child: Opacity(opacity: progress, child: panel),
-                  ),
-                ),
-              ),
-            );
-          },
+        Expanded(child: CalculatorDisplay(controller: widget.controller)),
+        const SizedBox(height: _Proportions.gap),
+        _Unfold(
+          animation: _openness,
+          height: proportions.panel,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(9, 0, 9, 4),
+            child: ScientificPanel(controller: widget.controller),
+          ),
         ),
         AnimatedBuilder(
-          animation: _panel,
-          child: keypad,
+          animation: _openness,
           builder: (context, keypad) => SizedBox(
-            height: proportions.keypadAt(
-              Curves.easeOutCubic.transform(_panel.value),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
-              child: keypad,
+            height: proportions.keypadAt(_openness.value),
+            child: keypad,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+            child: RepaintBoundary(
+              child: Keypad(
+                controller: widget.controller,
+                isPanelOpen: _isPanelOpen,
+                onTogglePanel: _togglePanel,
+                heart: widget.heart,
+              ),
             ),
           ),
         ),
       ],
     );
   }
+}
+
+/// Déplie [child] sur [height]. Replié, il n'est même pas construit.
+class _Unfold extends StatelessWidget {
+  const _Unfold({
+    required this.animation,
+    required this.height,
+    required this.child,
+  });
+
+  final Animation<double> animation;
+  final double height;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: animation,
+    builder: (context, child) => animation.isDismissed
+        ? const SizedBox.shrink()
+        : SizeTransition(
+            sizeFactor: animation,
+            alignment: Alignment.topCenter,
+            child: FadeTransition(opacity: animation, child: child),
+          ),
+    child: SizedBox(height: height, child: child),
+  );
 }
 
 /// La part de chaque zone, pour une hauteur d'écran donnée.
@@ -152,7 +165,10 @@ final class _Proportions {
         66,
       );
 
-  static const _bar = CalculatorTopBar.height + 12;
+  /// L'espace entre l'affichage et les touches.
+  static const gap = 12.0;
+
+  static const _bar = CalculatorTopBar.height + gap;
   static const _keypadRows = 6;
   static const _panelRows = 4;
   static const _panelShare = 0.8;
