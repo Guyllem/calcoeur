@@ -1,0 +1,188 @@
+import 'node.dart';
+import 'token.dart';
+
+/// Transforme une expression en arbre, sans jamais échouer.
+///
+/// Un opérande absent devient un [MissingNode] et une parenthèse restée ouverte
+/// est fermée à la fin. Du moins prioritaire au plus prioritaire : `+ −`, puis
+/// `× ÷` et la multiplication implicite, le signe moins, les combinaisons, les
+/// puissances et racines, enfin les éléments placés après l'opérande.
+Node parseExpression(List<Token> tokens) => _Parser(tokens).parse();
+
+final class _Parser {
+  _Parser(this._tokens);
+
+  final List<Token> _tokens;
+  int _index = 0;
+
+  Token? get _next => _index < _tokens.length ? _tokens[_index] : null;
+
+  bool _accept(Token token) {
+    if (_next != token) return false;
+    _index++;
+    return true;
+  }
+
+  Node parse() {
+    final node = _sum();
+    assert(_index == _tokens.length, 'Une parenthèse fermante est de trop.');
+    return node;
+  }
+
+  Node _sum() {
+    var left = _product();
+    while (true) {
+      switch (_next) {
+        case final Operator operator
+            when operator == Operator.plus || operator == Operator.minus:
+          _index++;
+          left = _binary(operator, left, _product());
+        default:
+          return left;
+      }
+    }
+  }
+
+  Node _product() {
+    var left = _signed();
+    while (true) {
+      switch (_next) {
+        case final Operator operator
+            when operator == Operator.times || operator == Operator.divide:
+          _index++;
+          left = _binary(operator, left, _signed());
+        case final Token token when token.startsOperand:
+          left = _binary(Operator.times, left, _choice(), implicit: true);
+        default:
+          return left;
+      }
+    }
+  }
+
+  Node _signed() {
+    final start = _index;
+    if (!_accept(Operator.minus)) return _choice();
+    final operand = _signed();
+    return NegationNode(start, operand.end, operand);
+  }
+
+  Node _choice() {
+    var left = _power();
+    while (true) {
+      switch (_next) {
+        case final Operator operator
+            when operator == Operator.combinations ||
+                operator == Operator.permutations:
+          _index++;
+          left = _binary(operator, left, _power());
+        default:
+          return left;
+      }
+    }
+  }
+
+  Node _power() {
+    final base = _postfix();
+    if (!_accept(Operator.power)) return base;
+    final exponent = _signedPower();
+    return PowerNode(base.start, exponent.end, base, exponent);
+  }
+
+  /// Un exposant ou un radicande : il peut porter un signe moins.
+  Node _signedPower() {
+    final start = _index;
+    if (!_accept(Operator.minus)) return _power();
+    final operand = _signedPower();
+    return NegationNode(start, operand.end, operand);
+  }
+
+  Node _postfix() {
+    var node = _primary();
+    while (true) {
+      switch (_next) {
+        case final Postfix postfix:
+          node = PostfixNode(node.start, ++_index, postfix, node);
+        case Operator.nthRoot:
+          _index++;
+          final radicand = _signedPower();
+          node = RootNode(node.start, radicand.end, radicand, index: node);
+        default:
+          return node;
+      }
+    }
+  }
+
+  Node _primary() {
+    final start = _index;
+    switch (_next) {
+      case DigitToken() || Punctuation.comma || Punctuation.exponent:
+        return _number();
+      case ValueToken(:final value):
+        return ValueNode(start, ++_index, value);
+      case final Constant constant:
+        return ConstantNode(start, ++_index, constant);
+      case final Prefix prefix:
+        _index++;
+        final operand = _signedPower();
+        return switch (prefix) {
+          Prefix.squareRoot => RootNode(start, operand.end, operand),
+          Prefix.cubeRoot => RootNode(start, operand.end, operand, cubic: true),
+          Prefix.exponential || Prefix.powerOfTen => ExponentialNode(
+            start,
+            operand.end,
+            prefix,
+            operand,
+          ),
+        };
+      case Punctuation.open:
+        _index++;
+        final content = _sum();
+        final closed = _accept(Punctuation.close);
+        return GroupNode(start, _index, content, closed: closed);
+      case final MathFunction function:
+        _index++;
+        final argument = _sum();
+        final closed = _accept(Punctuation.close);
+        return CallNode(start, _index, function, argument, closed: closed);
+      case Operator() || Postfix() || Punctuation.close || null:
+        return MissingNode(start);
+    }
+  }
+
+  /// Un nombre, écrit en notation machine : une seule virgule, un seul exposant.
+  Node _number() {
+    final start = _index;
+    final source = StringBuffer();
+    _digits(source);
+    if (_accept(Punctuation.comma)) {
+      source.write('.');
+      _digits(source);
+    }
+    if (_accept(Punctuation.exponent)) {
+      source.write('e');
+      if (_accept(Operator.minus)) source.write('-');
+      _digits(source);
+    }
+    return NumberNode(start, _index, source.toString());
+  }
+
+  void _digits(StringBuffer source) {
+    for (var token = _next; token is DigitToken; _index++, token = _next) {
+      source.write(token.digit);
+    }
+  }
+
+  Node _binary(
+    Operator operator,
+    Node left,
+    Node right, {
+    bool implicit = false,
+  }) => BinaryNode(
+    left.start,
+    right.end,
+    operator,
+    left,
+    right,
+    implicit: implicit,
+  );
+}

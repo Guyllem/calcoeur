@@ -1,0 +1,46 @@
+import 'package:calcoeur/features/calculator/domain/decimal.dart';
+import 'package:calcoeur/features/calculator/domain/expression_parser.dart';
+import 'package:calcoeur/features/calculator/domain/expression_speech.dart';
+import 'package:calcoeur/features/calculator/domain/expression_text.dart';
+import 'package:calcoeur/features/calculator/domain/number_text.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  String speak(String text) =>
+      speakExpression(parseExpression(readText(text)!));
+
+  final cases = {
+    '12 × (3 + √16)':
+        '12 fois, ouvrez la parenthèse, 3 plus racine carrée de 16, '
+        'fermez la parenthèse',
+    '1234,5 ÷ 2': '1234,5 divisé par 2',
+    '-5 − 3': 'moins 5 moins 3',
+    '2^3': '2 puissance 3',
+    '3²': '3 au carré',
+    '4⁻¹': '4 puissance moins 1',
+    '5!': 'factorielle de 5',
+    '50%': '50 pour cent',
+    '2π': '2 fois pi',
+    'sin(30)': 'sinus de 30',
+    'sin⁻¹(1)': 'arc sinus de 1',
+    '∛8': 'racine cubique de 8',
+    '5ⁿ√32': 'racine d’indice 5 de 32',
+    'abs(-5)': 'valeur absolue de moins 5',
+    '5 C 2': 'combinaisons de 2 parmi 5',
+    '5 P 2': 'arrangements de 2 parmi 5',
+    '10^3': '10 puissance 3',
+    '1,5E-3': '1,5 fois 10 puissance moins 3',
+    '2 +': '2 plus',
+  };
+  cases.forEach((text, expected) {
+    test('$text se dit « $expected »', () => expect(speak(text), expected));
+  });
+
+  test('un résultat se dit sans espace entre les milliers', () {
+    String speakNumber(String source) =>
+        speakResult(NumberText.of(Decimal.tryParse(source)!));
+    expect(speakNumber('-1234.5'), 'moins 1234,5');
+    expect(speakNumber('1.5e20'), '1,5 fois 10 puissance 20');
+    expect(speakNumber('1e-7'), '1 fois 10 puissance moins 7');
+  });
+}

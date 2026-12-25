@@ -1,0 +1,140 @@
+import 'decimal.dart';
+import 'token.dart';
+
+/// L'arbre d'une expression. Il sert au calcul comme à la mise en page.
+///
+/// Chaque nœud couvre les éléments de [start] inclus à [end] exclu.
+sealed class Node {
+  const Node(this.start, this.end);
+
+  final int start;
+  final int end;
+
+  /// Vrai si l'écriture du nœud commence par un nombre.
+  ///
+  /// Une multiplication implicite doit alors montrer son « × » : sans lui,
+  /// « 2 » suivi de « 10³ » se lirait « 210³ ».
+  bool get startsWithNumber => switch (this) {
+    NumberNode() || ValueNode() => true,
+    ExponentialNode(:final prefix) => prefix == Prefix.powerOfTen,
+    PowerNode(base: final first) ||
+    PostfixNode(operand: final first) ||
+    BinaryNode(left: final first) ||
+    RootNode(index: final first?) => first.startsWithNumber,
+    _ => false,
+  };
+}
+
+/// Un opérande attendu, pas encore saisi.
+final class MissingNode extends Node {
+  const MissingNode(int position) : super(position, position);
+}
+
+/// Un nombre saisi chiffre par chiffre, écrit dans [source] en notation machine.
+final class NumberNode extends Node {
+  const NumberNode(super.start, super.end, this.source);
+
+  final String source;
+}
+
+/// Un nombre déjà calculé.
+final class ValueNode extends Node {
+  const ValueNode(super.start, super.end, this.value);
+
+  final Decimal value;
+}
+
+/// Une constante.
+final class ConstantNode extends Node {
+  const ConstantNode(super.start, super.end, this.constant);
+
+  final Constant constant;
+}
+
+/// L'opposé de [operand].
+final class NegationNode extends Node {
+  const NegationNode(super.start, super.end, this.operand);
+
+  final Node operand;
+}
+
+/// Une opération entre [left] et [right].
+///
+/// Une multiplication est [implicit] quand aucun « × » n'a été saisi : `2π`.
+final class BinaryNode extends Node {
+  const BinaryNode(
+    super.start,
+    super.end,
+    this.operator,
+    this.left,
+    this.right, {
+    this.implicit = false,
+  });
+
+  final Operator operator;
+  final Node left;
+  final Node right;
+  final bool implicit;
+}
+
+/// Une puissance saisie avec `xʸ`.
+final class PowerNode extends Node {
+  const PowerNode(super.start, super.end, this.base, this.exponent);
+
+  final Node base;
+  final Node exponent;
+}
+
+/// Une puissance dont la base fait partie de la touche : `eˣ` ou `10ˣ`.
+final class ExponentialNode extends Node {
+  const ExponentialNode(super.start, super.end, this.prefix, this.exponent);
+
+  final Prefix prefix;
+  final Node exponent;
+}
+
+/// Un carré, un inverse, une factorielle ou un pourcentage.
+final class PostfixNode extends Node {
+  const PostfixNode(super.start, super.end, this.postfix, this.operand);
+
+  final Postfix postfix;
+  final Node operand;
+}
+
+/// Une racine : carrée, cubique, ou n-ième si [index] est renseigné.
+final class RootNode extends Node {
+  const RootNode(
+    super.start,
+    super.end,
+    this.radicand, {
+    this.index,
+    this.cubic = false,
+  });
+
+  final Node radicand;
+  final Node? index;
+  final bool cubic;
+}
+
+/// Une fonction appliquée à [argument]. [closed] dit si « ) » a été saisie.
+final class CallNode extends Node {
+  const CallNode(
+    super.start,
+    super.end,
+    this.function,
+    this.argument, {
+    required this.closed,
+  });
+
+  final MathFunction function;
+  final Node argument;
+  final bool closed;
+}
+
+/// Une expression entre parenthèses. [closed] dit si « ) » a été saisie.
+final class GroupNode extends Node {
+  const GroupNode(super.start, super.end, this.content, {required this.closed});
+
+  final Node content;
+  final bool closed;
+}
