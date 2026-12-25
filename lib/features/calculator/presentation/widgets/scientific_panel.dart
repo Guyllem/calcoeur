@@ -86,7 +86,7 @@ class _ScientificPanelState extends State<ScientificPanel> {
   );
 
   Widget _function(MathFunction function) {
-    final (name, isInverse) = MathSymbols.functions[function]!;
+    final (name, isInverse) = MathSymbols.function(function);
     return _token(
       function,
       name,

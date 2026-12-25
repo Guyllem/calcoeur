@@ -2,40 +2,6 @@ import 'node.dart';
 import 'number_text.dart';
 import 'token.dart';
 
-const _operators = <Operator, String>{
-  Operator.plus: ' + ',
-  Operator.minus: ' − ',
-  Operator.times: ' × ',
-  Operator.divide: ' ÷ ',
-  Operator.combinations: ' C ',
-  Operator.permutations: ' P ',
-};
-
-const _functions = <MathFunction, String>{
-  MathFunction.sin: 'sin',
-  MathFunction.cos: 'cos',
-  MathFunction.tan: 'tan',
-  MathFunction.asin: 'sin⁻¹',
-  MathFunction.acos: 'cos⁻¹',
-  MathFunction.atan: 'tan⁻¹',
-  MathFunction.sinh: 'sinh',
-  MathFunction.cosh: 'cosh',
-  MathFunction.tanh: 'tanh',
-  MathFunction.asinh: 'sinh⁻¹',
-  MathFunction.acosh: 'cosh⁻¹',
-  MathFunction.atanh: 'tanh⁻¹',
-  MathFunction.ln: 'ln',
-  MathFunction.log: 'log',
-  MathFunction.abs: 'abs',
-};
-
-const _postfixes = <Postfix, String>{
-  Postfix.square: '²',
-  Postfix.inverse: '⁻¹',
-  Postfix.factorial: '!',
-  Postfix.percent: '%',
-};
-
 /// Écrit une expression sur une ligne, pour la copier. [readText] la relit.
 String writeText(Node node) => _write(node).trim();
 
@@ -46,31 +12,67 @@ String _write(Node node) => switch (node) {
   ValueNode(:final value) when value.isNegative =>
     '(${NumberText.of(value).plain.replaceAll('-', '−')})',
   ValueNode(:final value) => NumberText.of(value).plain.replaceFirst('-', '−'),
-  ConstantNode(:final constant) => constant == Constant.pi ? 'π' : 'e',
+  ConstantNode(constant: Constant.pi) => 'π',
+  ConstantNode(constant: Constant.e) => 'e',
   NegationNode(:final operand) => '−${_write(operand)}',
-  BinaryNode(implicit: true, :final left, :final right) => [
-    _write(left),
-    if (right.startsWithNumber) ' × ',
-    _write(right),
-  ].join(),
-  BinaryNode(:final operator, :final left, :final right) =>
-    '${_write(left)}${_operators[operator]}${_write(right)}',
+  BinaryNode() => _writeBinary(node),
   PowerNode(:final base, :final exponent) =>
     '${_write(base)}^${_write(exponent)}',
   ExponentialNode(:final prefix, :final exponent) =>
     '${prefix == Prefix.powerOfTen ? '10' : 'e'}^${_write(exponent)}',
   PostfixNode(:final postfix, operand: final PostfixNode operand)
       when _isRaised(postfix) && _isRaised(operand.postfix) =>
-    '(${_write(operand)})${_postfixes[postfix]}',
+    '(${_write(operand)})${_postfixSign(postfix)}',
   PostfixNode(:final postfix, :final operand) =>
-    '${_write(operand)}${_postfixes[postfix]}',
+    '${_write(operand)}${_postfixSign(postfix)}',
   RootNode(:final index?, :final radicand) =>
     '${_write(index)}ⁿ√${_write(radicand)}',
   RootNode(:final cubic, :final radicand) =>
     '${cubic ? '∛' : '√'}${_write(radicand)}',
   CallNode(:final function, :final argument) =>
-    '${_functions[function]}(${_write(argument)})',
+    '${_functionName(function)}(${_write(argument)})',
   GroupNode(:final content) => '(${_write(content)})',
+};
+
+String _writeBinary(BinaryNode node) {
+  final left = _write(node.left);
+  final right = _write(node.right);
+  return switch (node.operator) {
+    Operator.plus => '$left + $right',
+    Operator.minus => '$left − $right',
+    Operator.times when node.implicit && !node.right.startsWithNumber =>
+      '$left$right',
+    Operator.times => '$left × $right',
+    Operator.divide => '$left ÷ $right',
+    Operator.combinations => '$left C $right',
+    Operator.permutations => '$left P $right',
+    Operator.power || Operator.nthRoot => throw node.misplacedOperator,
+  };
+}
+
+String _functionName(MathFunction function) => switch (function) {
+  MathFunction.sin => 'sin',
+  MathFunction.cos => 'cos',
+  MathFunction.tan => 'tan',
+  MathFunction.asin => 'sin⁻¹',
+  MathFunction.acos => 'cos⁻¹',
+  MathFunction.atan => 'tan⁻¹',
+  MathFunction.sinh => 'sinh',
+  MathFunction.cosh => 'cosh',
+  MathFunction.tanh => 'tanh',
+  MathFunction.asinh => 'sinh⁻¹',
+  MathFunction.acosh => 'cosh⁻¹',
+  MathFunction.atanh => 'tanh⁻¹',
+  MathFunction.ln => 'ln',
+  MathFunction.log => 'log',
+  MathFunction.abs => 'abs',
+};
+
+String _postfixSign(Postfix postfix) => switch (postfix) {
+  Postfix.square => '²',
+  Postfix.inverse => '⁻¹',
+  Postfix.factorial => '!',
+  Postfix.percent => '%',
 };
 
 /// Vrai pour un élément écrit en exposant. Deux à la suite, « 5²² », se liraient
@@ -80,8 +82,8 @@ bool _isRaised(Postfix postfix) =>
 
 /// Les écritures reconnues au collage. Les plus longues sont essayées d'abord.
 final List<(String, List<Token>)> _spellings = [
-  for (final MapEntry(key: function, value: name) in _functions.entries)
-    ('$name(', [function]),
+  for (final function in MathFunction.values)
+    ('${_functionName(function)}(', [function]),
   for (final (name, circular, hyperbolic) in const [
     ('sin', MathFunction.asin, MathFunction.asinh),
     ('cos', MathFunction.acos, MathFunction.acosh),

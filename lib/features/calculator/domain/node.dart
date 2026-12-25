@@ -75,6 +75,10 @@ final class BinaryNode extends Node {
   final Node left;
   final Node right;
   final bool implicit;
+
+  /// L'erreur à lever pour un opérateur qui n'a rien à faire ici : la puissance
+  /// et la racine ont leur propre nœud.
+  Error get misplacedOperator => StateError('${operator.name} a son nœud.');
 }
 
 /// Une puissance saisie avec `xʸ`.

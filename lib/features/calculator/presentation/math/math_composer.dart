@@ -33,7 +33,7 @@ final class MathComposer {
         return _value(node, level);
 
       case ConstantNode(:final constant):
-        _pen.token(node.start, MathSymbols.constants[constant]!, level);
+        _pen.token(node.start, MathSymbols.constant(constant), level);
         return level.digits;
 
       case NegationNode(:final operand):
@@ -166,11 +166,11 @@ final class MathComposer {
     final gap = (level.baseline == 0 ? _operatorGap : 0.06) * level.size;
     if (!node.implicit) {
       final index = node.left.end;
-      final sign = MathSymbols.operators[node.operator]!;
       _pen.x += gap;
       final start = _pen.x;
+      final color = _pen.colorAt(index, Velvet.lilac);
       _pen
-        ..write(sign, level, _pen.colorAt(index, Velvet.lilac))
+        ..write(MathSymbols.operation(node), level, color)
         ..x += gap
         ..stopsAround(index, start, level);
     } else if (node.right.startsWithNumber) {
@@ -189,7 +189,7 @@ final class MathComposer {
   Extent _base(Node base, Level level) {
     final isAmbiguous = switch (base) {
       PowerNode() || ExponentialNode() => true,
-      PostfixNode(:final postfix) => _isScript(postfix),
+      PostfixNode(:final postfix) => MathSymbols.postfix(postfix).$2,
       ValueNode(:final value) =>
         value.isNegative ? base.start == 0 : NumberText.of(value).isScientific,
       NumberNode(:final source) => source.contains('e'),
@@ -202,9 +202,6 @@ final class MathComposer {
     return extent | level.brackets;
   }
 
-  bool _isScript(Postfix postfix) =>
-      postfix == Postfix.square || postfix == Postfix.inverse;
-
   /// Le niveau d'un exposant posé sur [below], plus haut si la base est haute.
   Level _scriptAbove(Extent below, Level level) => level.script(
     math.max(0.4, (below.ascent + level.baseline) / level.size - 0.32),
@@ -212,15 +209,14 @@ final class MathComposer {
 
   Extent _postfix(PostfixNode node, Level level) {
     final index = node.end - 1;
-    if (!_isScript(node.postfix)) {
+    final (sign, isRaised) = MathSymbols.postfix(node.postfix);
+    if (!isRaised) {
       final operand = compose(node.operand, level);
-      final sign = node.postfix == Postfix.percent ? '%' : '!';
       _pen.token(index, sign, level, Velvet.lilac);
       return operand | level.digits;
     }
     final below = _base(node.operand, level);
     final raised = _scriptAbove(below, level);
-    final sign = node.postfix == Postfix.square ? '2' : '−1';
     final left = _pen.x;
     _pen
       ..x += 0.03 * level.size
@@ -284,7 +280,7 @@ final class MathComposer {
 
   Extent _call(CallNode node, Level level) {
     final color = _pen.colorAt(node.start, Velvet.lilac);
-    final (name, isInverse) = MathSymbols.functions[node.function]!;
+    final (name, isInverse) = MathSymbols.function(node.function);
     final left = _pen.x;
     _pen.write(name, level, color);
     if (isInverse) _pen.write('−1', level.script(), color);

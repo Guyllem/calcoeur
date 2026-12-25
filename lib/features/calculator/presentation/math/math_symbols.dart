@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../../../core/theme/velvet.dart';
+import '../../domain/node.dart';
 import '../../domain/token.dart';
 
 /// Les signes mathématiques, tous de la même famille.
@@ -14,37 +15,47 @@ abstract final class MathSymbols {
   /// La largeur du signe radical, avant sa barre.
   static const radicalWidth = 0.52;
 
-  static const operators = <Operator, String>{
-    Operator.plus: '+',
-    Operator.minus: '−',
-    Operator.times: '×',
-    Operator.divide: '÷',
-    Operator.combinations: 'C',
-    Operator.permutations: 'P',
+  /// Le signe d'une opération.
+  static String operation(BinaryNode node) => switch (node.operator) {
+    Operator.plus => '+',
+    Operator.minus => '−',
+    Operator.times => '×',
+    Operator.divide => '÷',
+    Operator.combinations => 'C',
+    Operator.permutations => 'P',
+    Operator.power || Operator.nthRoot => throw node.misplacedOperator,
   };
 
-  static const constants = <Constant, String>{
-    Constant.pi: 'π',
-    Constant.e: 'e',
+  static String constant(Constant constant) => switch (constant) {
+    Constant.pi => 'π',
+    Constant.e => 'e',
   };
 
-  /// Le nom de chaque fonction, et si « −1 » s'écrit en exposant.
-  static const functions = <MathFunction, (String, bool)>{
-    MathFunction.sin: ('sin', false),
-    MathFunction.cos: ('cos', false),
-    MathFunction.tan: ('tan', false),
-    MathFunction.asin: ('sin', true),
-    MathFunction.acos: ('cos', true),
-    MathFunction.atan: ('tan', true),
-    MathFunction.sinh: ('sinh', false),
-    MathFunction.cosh: ('cosh', false),
-    MathFunction.tanh: ('tanh', false),
-    MathFunction.asinh: ('sinh', true),
-    MathFunction.acosh: ('cosh', true),
-    MathFunction.atanh: ('tanh', true),
-    MathFunction.ln: ('ln', false),
-    MathFunction.log: ('log', false),
-    MathFunction.abs: ('abs', false),
+  /// Ce qui s'écrit après un opérande, et si c'est en exposant.
+  static (String, bool) postfix(Postfix postfix) => switch (postfix) {
+    Postfix.square => ('2', true),
+    Postfix.inverse => ('−1', true),
+    Postfix.factorial => ('!', false),
+    Postfix.percent => ('%', false),
+  };
+
+  /// Le nom d'une fonction, et si « −1 » s'écrit en exposant.
+  static (String, bool) function(MathFunction function) => switch (function) {
+    MathFunction.sin => ('sin', false),
+    MathFunction.cos => ('cos', false),
+    MathFunction.tan => ('tan', false),
+    MathFunction.asin => ('sin', true),
+    MathFunction.acos => ('cos', true),
+    MathFunction.atan => ('tan', true),
+    MathFunction.sinh => ('sinh', false),
+    MathFunction.cosh => ('cosh', false),
+    MathFunction.tanh => ('tanh', false),
+    MathFunction.asinh => ('sinh', true),
+    MathFunction.acosh => ('cosh', true),
+    MathFunction.atanh => ('tanh', true),
+    MathFunction.ln => ('ln', false),
+    MathFunction.log => ('log', false),
+    MathFunction.abs => ('abs', false),
   };
 
   static final _painters = <(String, double, Color), TextPainter>{};

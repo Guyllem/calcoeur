@@ -99,8 +99,7 @@ final class Evaluator {
       Operator.divide => left / right,
       Operator.combinations => math.combinations(left, right),
       Operator.permutations => math.permutations(left, right),
-      Operator.power ||
-      Operator.nthRoot => throw StateError('Cet opérateur a son propre nœud.'),
+      Operator.power || Operator.nthRoot => throw node.misplacedOperator,
     };
   }
 

@@ -4,9 +4,11 @@ import 'token.dart';
 /// Transforme une expression en arbre, sans jamais échouer.
 ///
 /// Un opérande absent devient un [MissingNode]. Une parenthèse restée ouverte est
-/// fermée à la fin, une fermante de trop est ouverte au début. Du moins prioritaire au plus prioritaire : `+ −`, puis
-/// `× ÷` et la multiplication implicite, le signe moins, les combinaisons, les
-/// puissances et racines, enfin les éléments placés après l'opérande.
+/// fermée à la fin, une fermante de trop est ouverte au début.
+///
+/// Du moins prioritaire au plus prioritaire : `+ −`, puis `× ÷` et la
+/// multiplication implicite, le signe moins, les combinaisons, les puissances et
+/// racines, enfin les éléments placés après l'opérande.
 Node parseExpression(List<Token> tokens) => _Parser(tokens).parse();
 
 final class _Parser {

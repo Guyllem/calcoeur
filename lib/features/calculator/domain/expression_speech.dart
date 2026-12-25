@@ -2,33 +2,24 @@ import 'node.dart';
 import 'number_text.dart';
 import 'token.dart';
 
-const _operators = <Operator, String>{
-  Operator.plus: ' plus ',
-  Operator.minus: ' moins ',
-  Operator.times: ' fois ',
-  Operator.divide: ' divisé par ',
-};
-
-const _functions = <MathFunction, String>{
-  MathFunction.sin: 'sinus',
-  MathFunction.cos: 'cosinus',
-  MathFunction.tan: 'tangente',
-  MathFunction.asin: 'arc sinus',
-  MathFunction.acos: 'arc cosinus',
-  MathFunction.atan: 'arc tangente',
-  MathFunction.sinh: 'sinus hyperbolique',
-  MathFunction.cosh: 'cosinus hyperbolique',
-  MathFunction.tanh: 'tangente hyperbolique',
-  MathFunction.asinh: 'argument sinus hyperbolique',
-  MathFunction.acosh: 'argument cosinus hyperbolique',
-  MathFunction.atanh: 'argument tangente hyperbolique',
-  MathFunction.ln: 'logarithme népérien',
-  MathFunction.log: 'logarithme décimal',
-  MathFunction.abs: 'valeur absolue',
-};
-
 /// Dit une fonction, pour le lecteur d'écran.
-String speakFunction(MathFunction function) => _functions[function]!;
+String speakFunction(MathFunction function) => switch (function) {
+  MathFunction.sin => 'sinus',
+  MathFunction.cos => 'cosinus',
+  MathFunction.tan => 'tangente',
+  MathFunction.asin => 'arc sinus',
+  MathFunction.acos => 'arc cosinus',
+  MathFunction.atan => 'arc tangente',
+  MathFunction.sinh => 'sinus hyperbolique',
+  MathFunction.cosh => 'cosinus hyperbolique',
+  MathFunction.tanh => 'tangente hyperbolique',
+  MathFunction.asinh => 'argument sinus hyperbolique',
+  MathFunction.acosh => 'argument cosinus hyperbolique',
+  MathFunction.atanh => 'argument tangente hyperbolique',
+  MathFunction.ln => 'logarithme népérien',
+  MathFunction.log => 'logarithme décimal',
+  MathFunction.abs => 'valeur absolue',
+};
 
 /// Dit un résultat, pour le lecteur d'écran.
 String speakResult(NumberText number) => _speakNumber(number.plain);
@@ -57,22 +48,10 @@ String _speak(Node node) => switch (node) {
         .replaceAll('e', 'E'),
   ),
   ValueNode(:final value) => speakResult(NumberText.of(value)),
-  ConstantNode(:final constant) => constant == Constant.pi ? 'pi' : 'e',
+  ConstantNode(constant: Constant.pi) => 'pi',
+  ConstantNode(constant: Constant.e) => 'e',
   NegationNode(:final operand) => 'moins ${_speak(operand)}',
-  BinaryNode(
-    operator: Operator.combinations,
-    left: final total,
-    right: final chosen,
-  ) =>
-    'combinaisons de ${_speak(chosen)} parmi ${_speak(total)}',
-  BinaryNode(
-    operator: Operator.permutations,
-    left: final total,
-    right: final chosen,
-  ) =>
-    'arrangements de ${_speak(chosen)} parmi ${_speak(total)}',
-  BinaryNode(:final operator, :final left, :final right) =>
-    '${_speak(left)}${_operators[operator]}${_speak(right)}',
+  BinaryNode() => _speakBinary(node),
   PowerNode(:final base, :final exponent) =>
     '${_speak(base)} puissance ${_speak(exponent)}',
   ExponentialNode(:final prefix, :final exponent) =>
@@ -92,3 +71,17 @@ String _speak(Node node) => switch (node) {
   GroupNode(:final content, :final opened, :final closed) =>
     '${opened ? _opening : ''}${_speak(content)}${closed ? _closing : ''}',
 };
+
+String _speakBinary(BinaryNode node) {
+  final left = _speak(node.left);
+  final right = _speak(node.right);
+  return switch (node.operator) {
+    Operator.plus => '$left plus $right',
+    Operator.minus => '$left moins $right',
+    Operator.times => '$left fois $right',
+    Operator.divide => '$left divisé par $right',
+    Operator.combinations => 'combinaisons de $right parmi $left',
+    Operator.permutations => 'arrangements de $right parmi $left',
+    Operator.power || Operator.nthRoot => throw node.misplacedOperator,
+  };
+}
