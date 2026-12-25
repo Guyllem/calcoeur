@@ -30,6 +30,9 @@ void main() {
     'courant': Size(360, 640),
     'grand': Size(411, 923),
     'tablette': Size(800, 1280),
+    'tablette couchée': Size(1280, 800),
+    'pliable': Size(673, 841),
+    'partagé en deux': Size(411, 420),
   };
 
   for (final MapEntry(key: name, value: size) in sizes.entries) {
