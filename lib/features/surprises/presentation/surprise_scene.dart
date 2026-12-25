@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../../../core/theme/velvet.dart';
 import '../../../core/widgets/stroke_icon.dart';
@@ -21,20 +22,12 @@ PageRoute<void> surpriseRoute(
 }) {
   final isStill = MediaQuery.disableAnimationsOf(context);
   return PageRouteBuilder(
-    transitionDuration: Duration(milliseconds: isStill ? 180 : 780),
-    reverseTransitionDuration: Duration(milliseconds: isStill ? 140 : 460),
+    transitionDuration: Duration(milliseconds: isStill ? 0 : 780),
+    reverseTransitionDuration: Duration(milliseconds: isStill ? 0 : 460),
     pageBuilder: (context, _, _) =>
         _SurpriseScene(surprise: surprise, replace: replace),
-    transitionsBuilder: (context, animation, _, child) => isStill
-        ? FadeTransition(
-            opacity: animation,
-            child: HeartIris(
-              animation: kAlwaysCompleteAnimation,
-              origin: origin,
-              child: child,
-            ),
-          )
-        : HeartIris(animation: animation, origin: origin, child: child),
+    transitionsBuilder: (context, animation, _, child) =>
+        HeartIris(animation: animation, origin: origin, child: child),
   );
 }
 
@@ -85,6 +78,14 @@ class _SurpriseSceneState extends State<_SurpriseScene> {
     surprise == null ? _close() : setState(() => _surprise = surprise);
   }
 
+  /// Place [child] dans l'ordre de lecture de TalkBack : la surprise d'abord.
+  Widget _reading(double order, Widget child) => Semantics(
+    container: true,
+    explicitChildNodes: true,
+    sortKey: OrdinalSortKey(order),
+    child: child,
+  );
+
   @override
   Widget build(BuildContext context) {
     final surprise = _surprise;
@@ -108,16 +109,19 @@ class _SurpriseSceneState extends State<_SurpriseScene> {
               child: SafeArea(
                 child: Stack(
                   children: [
-                    Positioned.fill(child: content),
+                    Positioned.fill(child: _reading(0, content)),
                     Positioned(
                       top: 0,
                       right: 8,
-                      child: IconButton(
-                        onPressed: _close,
-                        tooltip: 'Refermer',
-                        icon: const StrokeIcon(
-                          StrokeGlyph.close,
-                          color: Velvet.mist,
+                      child: _reading(
+                        1,
+                        IconButton(
+                          onPressed: _close,
+                          tooltip: 'Refermer',
+                          icon: const StrokeIcon(
+                            StrokeGlyph.close,
+                            color: Velvet.mist,
+                          ),
                         ),
                       ),
                     ),

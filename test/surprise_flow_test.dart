@@ -387,11 +387,24 @@ void main() {
 
       await goAway();
       expect(audio.isPlaying, isFalse);
+      expect(audio.hasFocus, isFalse, reason: 'les autres apps reprennent');
       await comeBack();
       expect(audio.isPlaying, isFalse, reason: 'rien ne repart tout seul');
       await tapSound(tester, 'Écouter');
       expect(audio.isPlaying, isTrue);
       await tapSound(tester, 'Mettre en pause');
+
+      await goAway();
+      expect(audio.hasFocus, isFalse, reason: 'même déjà en pause');
+      await comeBack();
+    });
+
+    testWidgets('illisible, il le dit et le message reste', (tester) async {
+      final (_, audio) = await openSound(tester);
+      audio.isBroken = true;
+      await tapSound(tester, 'Écouter');
+      expect(find.text('Le son n’a pas voulu se lancer.'), findsOneWidget);
+      expect(find.text('Écoute'), findsOneWidget);
     });
   });
 
@@ -593,6 +606,68 @@ void main() {
     });
   });
 
+  group('jeu, sur un petit écran', () {
+    const answers = [
+      'Oui',
+      'Seulement si tu m’emmènes voir la mer, et qu’on mange une glace',
+      'Non',
+      'Plus tard',
+    ];
+    final game = {
+      'enabled': true,
+      'steps': [
+        {
+          'id': 'debut',
+          'question': 'Une question un peu longue, pour voir. ' * 4,
+          'options': [
+            for (final label in answers) {'label': label, 'next': 'fin'},
+          ],
+        },
+        {'id': 'fin', 'text': 'Fin'},
+      ],
+    };
+
+    Future<void> openGame(WidgetTester tester) async {
+      final app = AppRobot(tester);
+      await app.open(game: game, size: const Size(360, 640), textScale: 1.3);
+      await openSurprise(app);
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    testWidgets('faire défiler depuis une réponse ne la choisit pas', (
+      tester,
+    ) async {
+      await openGame(tester);
+      final answer = find.text(answers.first);
+      await tester.ensureVisible(answer);
+      await tester.pumpAndSettle();
+      for (final distance in [25.0, 45.0]) {
+        await tester.drag(answer, Offset(0, distance));
+        await tester.pumpAndSettle();
+        expect(find.text('Fin'), findsNothing, reason: '$distance');
+      }
+      await tester.ensureVisible(answer);
+      await tester.pumpAndSettle();
+      await tester.tap(answer);
+      await tester.pumpAndSettle();
+      expect(find.text('Fin'), findsOneWidget);
+    });
+
+    testWidgets('une longue réponse garde sa taille de texte', (tester) async {
+      await openGame(tester);
+      final boxes = [
+        for (final label in answers)
+          tester.renderObject<RenderBox>(find.text(label)),
+      ];
+      for (final box in boxes) {
+        final drawn =
+            box.localToGlobal(box.size.bottomRight(Offset.zero)) -
+            box.localToGlobal(Offset.zero);
+        expect(drawn.dy, moreOrLessEquals(box.size.height));
+      }
+    });
+  });
+
   group('message secret', () {
     const secret = [
       {'text': 'Bien trouvé', 'when': '1402'},
@@ -638,7 +713,9 @@ void main() {
     });
   });
 
-  testWidgets('sans animations, la surprise apparaît en fondu', (tester) async {
+  testWidgets('sans animations, la surprise est là tout de suite', (
+    tester,
+  ) async {
     final app = AppRobot(tester);
     await app.open(
       messages: [
@@ -648,7 +725,8 @@ void main() {
     );
     await app.press('Une surprise');
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 16));
     expect(find.text('Coucou').hitTestable(), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 1));
   });
 }

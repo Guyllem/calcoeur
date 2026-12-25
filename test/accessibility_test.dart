@@ -72,6 +72,70 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
   });
 
+  group('dans une surprise, TalkBack', () {
+    List<String> reading(WidgetTester tester) => [
+      for (final node in tester.semantics.simulatedAccessibilityTraversal())
+        node.label.isEmpty ? node.tooltip : node.label,
+    ];
+
+    testWidgets('lit d’abord le message', (tester) async {
+      final app = AppRobot(tester);
+      await app.open(
+        messages: [
+          {'text': 'Coucou'},
+        ],
+      );
+      await app.press('Une surprise');
+      await tester.pumpAndSettle();
+      expect(reading(tester), ['Coucou', 'Refermer']);
+    });
+
+    testWidgets('décrit d’abord la photo', (tester) async {
+      final app = AppRobot(tester);
+      await app.open(media: {'images/a.png': await app.picture(4, 3)});
+      await app.press('Une surprise');
+      await app.waitForPictures();
+      await tester.pumpAndSettle();
+      expect(reading(tester), ['Une photo', 'Refermer']);
+    });
+
+    testWidgets('sait comment refermer la fin du jeu', (tester) async {
+      final app = AppRobot(tester);
+      await app.open(
+        game: {
+          'enabled': true,
+          'steps': [
+            {'id': 'fin', 'text': 'Fin'},
+          ],
+        },
+      );
+      await app.press('Une surprise');
+      await tester.pumpAndSettle();
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      expect(reading(tester), ['Fin']);
+      expect(
+        tester.getSemantics(find.text('Fin')),
+        isSemantics(label: 'Fin', hasTapAction: true, onTapHint: 'refermer'),
+      );
+      tester.semantics.tap(find.semantics.byLabel('Fin'));
+      await tester.pumpAndSettle();
+      expect(find.text('Fin'), findsNothing);
+    });
+  });
+
+  testWidgets('un message secret se touche sans viser', (tester) async {
+    final app = AppRobot(tester);
+    await app.open(
+      messages: [
+        {'text': 'Chut', 'when': '6'},
+      ],
+    );
+    await app.type('2*3=');
+    await tester.pumpAndSettle();
+    expect(find.text('Chut'), findsOneWidget);
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+  });
+
   testWidgets('la langue annoncée est le français', (tester) async {
     await AppRobot(tester).open();
     final context = tester.element(find.byType(VelvetKey).first);

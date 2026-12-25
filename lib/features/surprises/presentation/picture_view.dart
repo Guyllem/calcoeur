@@ -2,7 +2,8 @@ import 'package:flutter/widgets.dart';
 
 import '../domain/surprise.dart';
 
-/// Une photo ou un gif, toujours entier, décodé à la taille affichée.
+/// Une photo ou un gif, toujours entier. Une photo est décodée à la taille
+/// affichée ; Flutter décode toujours un gif dans sa taille d'origine.
 class PictureView extends StatefulWidget {
   const PictureView(this.picture, {super.key, required this.onBroken});
 

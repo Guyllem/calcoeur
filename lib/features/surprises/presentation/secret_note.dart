@@ -77,31 +77,34 @@ class _NoteState extends State<_Note> with SurpriseOpener {
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _open,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: DecoratedBox(
-          decoration: const ShapeDecoration(
-            shape: StadiumBorder(),
-            color: Velvet.rosewood,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 5),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 8,
-              children: [
-                heart(15),
-                Flexible(
-                  child: Text(
-                    widget.message.text,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textScaler: MediaQuery.textScalerOf(context)
-                        .clamp(maxScaleFactor: 1.3),
-                    style: Velvet.text(15, weight: FontWeight.w600),
+      child: Center(
+        widthFactor: 1,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: DecoratedBox(
+            decoration: const ShapeDecoration(
+              shape: StadiumBorder(),
+              color: Velvet.rosewood,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 5),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 8,
+                children: [
+                  heart(15),
+                  Flexible(
+                    child: Text(
+                      widget.message.text,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textScaler: MediaQuery.textScalerOf(context)
+                          .clamp(maxScaleFactor: 1.3),
+                      style: Velvet.text(15, weight: FontWeight.w600),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
