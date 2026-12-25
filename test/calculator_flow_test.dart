@@ -168,6 +168,20 @@ void main() {
     expect(app.display.$2, 'égale 321');
   });
 
+  testWidgets('en fin de ligne, le curseur ne touche pas le dernier chiffre', (
+    tester,
+  ) async {
+    final app = AppRobot(tester);
+    await app.open();
+    for (final keys in ['8', '1+8888888888+8888888888+8888888888']) {
+      await app.press('Tout effacer');
+      await app.type(keys);
+      final caret = tester.getRect(find.byType(BlinkingCaret));
+      expect(caret.left, greaterThanOrEqualTo(411 - 24));
+      expect(caret.right, lessThan(411 - 16));
+    }
+  });
+
   testWidgets('un appui long copie et colle', (tester) async {
     String? clipboard;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(

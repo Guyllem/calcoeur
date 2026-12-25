@@ -33,6 +33,9 @@ class _CalculatorDisplayState extends State<CalculatorDisplay>
     with TickerProviderStateMixin {
   static const _noticeDuration = Duration(milliseconds: 1800);
 
+  /// L'air laissé entre le dernier chiffre et le curseur.
+  static const _endGap = 1.5;
+
   /// De la saisie (0) au résultat (1).
   late final _answer = AnimationController(
     vsync: this,
@@ -308,6 +311,7 @@ class _CalculatorDisplayState extends State<CalculatorDisplay>
     final caretSize = stop.level.size * placement.scale;
     final caretBaseline =
         placement.baseline + stop.level.baseline * placement.scale;
+    final isAtEnd = _entry.caret == _entry.tokens.length;
     return Stack(
       children: [
         Positioned.fill(
@@ -325,7 +329,9 @@ class _CalculatorDisplayState extends State<CalculatorDisplay>
                 edge +
                 (_expression.width - stop.x) * placement.scale -
                 _CaretHandle.reach -
-                BlinkingCaret.width / 2,
+                (isAtEnd
+                    ? BlinkingCaret.width + _endGap
+                    : BlinkingCaret.width / 2),
             top: caretBaseline - caretSize * 0.84,
             child: _CaretHandle(
               onDrag: _dragCaret,
