@@ -39,6 +39,7 @@ class AppRobot {
     Size size = const Size(411, 923),
     double textScale = 1,
     bool isStill = false,
+    bool settle = true,
   }) async {
     tester.view
       ..devicePixelRatio = 1
@@ -71,6 +72,8 @@ class AppRobot {
         ),
       ),
     );
+    if (!settle) return;
+    await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
   }
 

@@ -38,6 +38,9 @@ final class SurpriseController {
     return surprise;
   }
 
+  /// Reprend la dernière surprise tirée ou, à défaut, en tire une.
+  Future<Surprise?> recall() async => (await _deck).last ?? await draw();
+
   /// Écarte [broken], impossible à montrer, et tire une autre surprise.
   Future<Surprise?> replace(Surprise broken) async {
     (await _deck).discard(broken);

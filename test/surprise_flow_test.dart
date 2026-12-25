@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:calcoeur/features/surprises/presentation/heart_iris.dart';
 import 'package:calcoeur/features/surprises/presentation/picture_view.dart';
+import 'package:calcoeur/features/surprises/presentation/surprise_key.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -82,6 +83,79 @@ void main() {
       await openSurprise(app);
       expect(find.byType(SingleChildScrollView).last, findsOneWidget);
     });
+  });
+
+  group('appui long sur le cœur', () {
+    const texts = ['Un', 'Deux', 'Trois', 'Quatre'];
+
+    Future<String> read(AppRobot app) async {
+      final text = texts.singleWhere(
+        (text) => find.text(text).evaluate().isNotEmpty,
+      );
+      await app.tester.tap(find.byTooltip('Refermer'));
+      await app.tester.pumpAndSettle();
+      return text;
+    }
+
+    Future<void> holdHeart(AppRobot app) async {
+      await app.tester.longPress(app.key('Une surprise'));
+      await app.tester.pumpAndSettle();
+    }
+
+    testWidgets('rouvre la dernière surprise, sans rien décompter', (
+      tester,
+    ) async {
+      final app = AppRobot(tester);
+      await app.open(
+        messages: [
+          for (final text in texts) {'text': text},
+        ],
+      );
+      final drawn = <String>[];
+      for (var i = 0; i < texts.length; i++) {
+        await openSurprise(app);
+        drawn.add(await read(app));
+        await holdHeart(app);
+        expect(await read(app), drawn.last);
+      }
+      expect(drawn.toSet(), texts.toSet());
+    });
+
+    testWidgets('en tire une si aucune n’a été vue', (tester) async {
+      final app = AppRobot(tester);
+      await app.open(
+        messages: [
+          {'text': 'Un'},
+        ],
+      );
+      await holdHeart(app);
+      expect(await read(app), 'Un');
+    });
+  });
+
+  testWidgets('le cœur bat deux fois à l’ouverture', (tester) async {
+    Future<int> beats({required bool isStill}) async {
+      await AppRobot(tester).open(isStill: isStill, settle: false);
+      final scale = find.descendant(
+        of: find.byType(SurpriseKey),
+        matching: find.byType(ScaleTransition),
+      );
+      var count = 0;
+      var previous = 1.0;
+      var isRising = false;
+      for (var i = 0; i < 150; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+        final value = tester.widget<ScaleTransition>(scale).scale.value;
+        if (value < previous && isRising) count++;
+        isRising = value > previous || value == previous && isRising;
+        previous = value;
+      }
+      expect(previous, 1);
+      return count;
+    }
+
+    expect(await beats(isStill: false), 2);
+    expect(await beats(isStill: true), 0);
   });
 
   group('son', () {

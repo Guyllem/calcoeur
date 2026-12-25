@@ -98,6 +98,16 @@ void main() {
     expect(deck.seen, isEmpty);
   });
 
+  test('se souvient de la dernière surprise, même après un redémarrage', () {
+    final deck = SurpriseDeck(messages(3));
+    expect(deck.last, isNull);
+    for (var i = 0; i < 7; i++) {
+      final drawn = deck.draw();
+      expect(deck.last, drawn);
+      expect(SurpriseDeck(messages(3), seen: deck.seen).last?.id, drawn!.id);
+    }
+  });
+
   test('tire réellement au hasard', () {
     final first = {
       for (var seed = 0; seed < 50; seed++)

@@ -21,6 +21,9 @@ final class SurpriseDeck {
   /// Identifiants déjà vus pendant ce tour, du plus ancien au plus récent.
   List<String> get seen => List.unmodifiable(_seen);
 
+  /// La dernière surprise tirée, ou `null` avant le premier tirage.
+  Surprise? get last => _surprises[_seen.lastOrNull];
+
   /// Tire une surprise et la marque comme vue, ou `null` s'il n'y en a aucune.
   Surprise? draw() {
     var candidates = _unseen;

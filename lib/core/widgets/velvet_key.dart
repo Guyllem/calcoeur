@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -36,6 +37,7 @@ class VelvetKey extends StatefulWidget {
     required this.onPressed,
     this.onCancel,
     this.onHold,
+    this.holdHint,
     this.enabled = true,
     this.actsOnRelease = false,
     this.toggled,
@@ -51,6 +53,9 @@ class VelvetKey extends StatefulWidget {
 
   /// Appelé en continu pendant un appui long, tant qu'il rend `true`.
   final bool Function()? onHold;
+
+  /// Ce que fait un appui long, dit par TalkBack.
+  final String? holdHint;
 
   final bool enabled;
   final bool actsOnRelease;
@@ -83,12 +88,17 @@ class _VelvetKeyState extends State<VelvetKey> {
   void _down(PointerDownEvent event) {
     if (_pointer != null || !widget.enabled) return;
     setState(() => _pointer = event.pointer);
-    if (widget.actsOnRelease) return;
-    _press();
-    if (widget.onHold != null) _hold = Timer(_holdDelay, _repeat);
+    if (!widget.actsOnRelease) _press();
+    if (widget.onHold == null) return;
+    _hold = Timer(
+      widget.actsOnRelease ? kLongPressTimeout : _holdDelay,
+      _repeat,
+    );
   }
 
   void _repeat() {
+    // L'appui long a servi : le relâchement ne compte plus.
+    if (widget.actsOnRelease) setState(() => _pointer = null);
     if (!widget.onHold!()) return;
     unawaited(HapticFeedback.selectionClick());
     _hold = Timer(_holdInterval, _repeat);
@@ -124,6 +134,8 @@ class _VelvetKeyState extends State<VelvetKey> {
       toggled: widget.toggled,
       label: widget.semanticLabel,
       onTap: widget.enabled ? _press : null,
+      onLongPress: widget.holdHint == null ? null : widget.onHold,
+      onLongPressHint: widget.holdHint,
       excludeSemantics: true,
       child: Listener(
         behavior: HitTestBehavior.opaque,
