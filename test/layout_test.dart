@@ -82,6 +82,19 @@ void main() {
     expect(hiddenWidth(), greaterThan(0));
   });
 
+  testWidgets('l’historique reste au-dessus de la barre de navigation', (
+    tester,
+  ) async {
+    final app = AppRobot(tester);
+    await app.open();
+    await app.type('2+3=');
+    await app.press('Historique');
+    await tester.pumpAndSettle();
+    final line = tester.getRect(find.bySemanticsLabel(RegExp('Réutiliser')));
+    final bottomInset = tester.view.padding.bottom;
+    expect(line.bottom, lessThanOrEqualTo(923 - bottomInset));
+  });
+
   testWidgets('les touches et l’affichage ne se chevauchent pas', (
     tester,
   ) async {

@@ -96,7 +96,9 @@ class _HistorySheetState extends State<_HistorySheet> {
                 : ListView.builder(
                     reverse: true,
                     shrinkWrap: history.length <= _shortLength,
-                    padding: const EdgeInsets.only(bottom: 16),
+                    padding: EdgeInsets.only(
+                      bottom: MediaQuery.paddingOf(context).bottom + 16,
+                    ),
                     itemCount: history.length,
                     itemBuilder: (context, index) =>
                         _HistoryLine(history[index], onTap: _reuse),
