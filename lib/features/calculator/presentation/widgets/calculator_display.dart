@@ -2,12 +2,10 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/theme/velvet.dart';
 import '../../domain/entry.dart';
-import '../../domain/expression_speech.dart';
 import '../../domain/number_text.dart';
 import '../calculator_controller.dart';
 import '../math/math_layout.dart';
@@ -15,6 +13,7 @@ import '../math/math_line.dart';
 import 'clipboard_menu.dart';
 import 'display_message.dart';
 import 'display_metrics.dart';
+import 'display_semantics.dart';
 
 /// L'affichage, sur trois lignes : l'expression résolue, la saisie, et le
 /// résultat en direct.
@@ -224,7 +223,10 @@ class _CalculatorDisplayState extends State<CalculatorDisplay>
   }
 
   @override
-  Widget build(BuildContext context) => _semantics(
+  Widget build(BuildContext context) => DisplaySemantics(
+    controller: _controller,
+    onCopy: _copy,
+    onPaste: _paste,
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapUp: (details) => _placeCaret(details.localPosition),
@@ -331,35 +333,6 @@ class _CalculatorDisplayState extends State<CalculatorDisplay>
             ),
           ),
       ],
-    );
-  }
-
-  Widget _semantics({required Widget child}) {
-    final number = _entry.result ?? _controller.preview;
-    return MergeSemantics(
-      child: Semantics(
-        container: true,
-        label: _entry.isEmpty
-            ? 'Rien de saisi'
-            : speakExpression(_controller.expression),
-        child: Semantics(
-          liveRegion: true,
-          value: switch ((_controller.failure, number)) {
-            (final failure?, _) => failure.error.message,
-            (_, final number?) => 'égale ${speakResult(NumberText.of(number))}',
-            _ => null,
-          },
-          onMoveCursorBackwardByCharacter: (_) =>
-              _controller.moveCaret(_entry.caret - 1),
-          onMoveCursorForwardByCharacter: (_) =>
-              _controller.moveCaret(_entry.caret + 1),
-          customSemanticsActions: {
-            const CustomSemanticsAction(label: 'Copier'): _copy,
-            const CustomSemanticsAction(label: 'Coller'): _paste,
-          },
-          child: ExcludeSemantics(child: child),
-        ),
-      ),
     );
   }
 }
