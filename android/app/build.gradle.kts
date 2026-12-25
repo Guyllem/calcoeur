@@ -46,6 +46,14 @@ android {
     }
 }
 
+androidComponents {
+    // Hors des émulateurs, aucun téléphone n'a de processeur Intel : l'app à offrir pèse ainsi un quart de moins.
+    val isForEmulator = findProperty("target-platform") == "android-x64"
+    onVariants(selector().withBuildType("release")) { variant ->
+        if (!isForEmulator) variant.packaging.jniLibs.excludes.add("**/x86_64/*.so")
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_17
