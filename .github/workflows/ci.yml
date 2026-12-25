@@ -24,4 +24,6 @@ jobs:
       - run: flutter analyze
       - run: flutter test
       - name: Tests de la personnalisation (Gradle)
-        run: gradle --project-dir android/buildSrc test
+        run: |
+          flutter build apk --config-only
+          JAVA_HOME=$JAVA_HOME_21_X64 android/gradlew -p android/buildSrc test
