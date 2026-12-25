@@ -2,11 +2,12 @@ package personalization
 
 import java.math.BigDecimal
 import java.math.MathContext
-import java.text.Normalizer
 
 private const val EXAMPLE = """{ "text": "Coucou" }"""
 private val SPACES = Regex("(?U)\\s")
-private val ACCENTS = Regex("\\p{M}+")
+
+/** Une lettre accentuée, écrite d'un bloc ou suivie de ses accents. */
+private val ACCENTED = Regex("\\P{M}\\p{M}+|[\\u00C0-\\u024F\\u1E00-\\u1EFF]")
 
 /** Formats de son que lisent tous les téléphones. */
 internal val SOUNDS = listOf("mp3", "m4a", "aac", "ogg", "opus", "wav", "flac", "amr", "3gp", "mp4")
@@ -18,12 +19,12 @@ private val NUMBER = Regex("[-−]?([0-9]+[.,]?[0-9]*|[.,][0-9]+)([eE][+-]?[0-9]
 
 /**
  * Vérifie `messages.json` : chaque message a un texte, son éventuel son figure parmi [sounds], et deux messages ne se
- * cachent pas sur le même nombre.
+ * cachent pas sur le même nombre. Rend vrai s'il en reste au moins un à tirer.
  */
-internal fun checkMessages(json: JsonValue, sounds: List<String>, place: Place) {
+internal fun checkMessages(json: JsonValue, sounds: List<String>, place: Place): Boolean {
     if (json !is JsonArray) {
         place.error(json, "les messages s'écrivent dans une liste, entre crochets : [ $EXAMPLE ]")
-        return
+        return false
     }
     val secrets = mutableMapOf<BigDecimal, Int>()
     json.items.forEachIndexed { index, item ->
@@ -42,19 +43,23 @@ internal fun checkMessages(json: JsonValue, sounds: List<String>, place: Place) 
         }
         message.error(problem, field = "when")
     }
+    return secrets.size < json.items.size
 }
 
 /** Ce qui empêchera d'entendre [sound], ou `null` si tout va bien. */
 private fun soundProblem(sound: String, sounds: List<String>): String? = when {
-    sounds.none { it.withoutAccents() == sound.withoutAccents() } ->
+    sounds.none { it.neutralized() == sound.neutralized() } ->
         "le son « $sound » est introuvable dans audio/. ${didYouMean(closest(sound, sounds))}".trim()
     sound.substringAfterLast('.').lowercase() !in SOUNDS ->
         "les téléphones ne lisent pas « $sound ». Formats possibles : ${SOUNDS.joinToString { ".$it" }}"
     else -> null
 }
 
-/** Un nom sans majuscules ni accents, qu'un Mac n'écrit pas comme un clavier. L'app compare les sons de même. */
-internal fun String.withoutAccents() = Normalizer.normalize(this, Normalizer.Form.NFD).replace(ACCENTS, "").lowercase()
+/**
+ * Un nom sans majuscules et avec ses accents neutralisés : un Mac ne les écrit pas comme un clavier. L'app compare les
+ * sons de même.
+ */
+private fun String.neutralized() = replace(ACCENTED, "?").lowercase()
 
 /** Lit les écritures que l'app sait lire, espaces et virgule compris. */
 private fun numberIn(value: JsonValue): BigDecimal? {

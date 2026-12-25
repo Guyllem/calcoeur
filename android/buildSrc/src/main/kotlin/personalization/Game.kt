@@ -6,11 +6,14 @@ private const val OPTION_EXAMPLE = """{ "label": "Oui", "next": "fin" }"""
 /** Étape du jeu, avec les identifiants des étapes auxquelles elle mène. */
 private class Step(val id: String, val nexts: List<String>, val json: JsonValue, val place: Place)
 
-/** Vérifie `game.json` : les étapes sont complètes, bien reliées, et mènent toutes à une fin. */
-internal fun checkGame(json: JsonValue, place: Place) {
-    val game = Fields.of(json, place, """{ "enabled": false }""", "enabled", "steps") ?: return
+/**
+ * Vérifie `game.json` : les étapes sont complètes, bien reliées, et mènent toutes à une fin. Rend vrai si le jeu est
+ * activé.
+ */
+internal fun checkGame(json: JsonValue, place: Place): Boolean {
+    val game = Fields.of(json, place, """{ "enabled": false }""", "enabled", "steps") ?: return false
     val enabled = game["enabled"]
-    if (enabled is JsonBoolean && !enabled.value) return
+    if (enabled is JsonBoolean && !enabled.value) return false
     if (enabled != null && enabled !is JsonBoolean) {
         game.error("« enabled » doit valoir true ou false, sans guillemets", field = "enabled")
     }
@@ -25,6 +28,7 @@ internal fun checkGame(json: JsonValue, place: Place) {
         readStep(item, ids.filterNotNull(), stepPlace)
     }
     if (place.report.errors.size == knownErrors) checkEndings(steps)
+    return true
 }
 
 private fun idOf(step: JsonValue) =

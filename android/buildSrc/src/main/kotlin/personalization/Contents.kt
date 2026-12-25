@@ -11,6 +11,7 @@ private val OTHER_NAMES = setOf(
 private val IMAGES = listOf("jpg", "jpeg", "png", "webp", "gif", "bmp")
 private val GIFS = listOf("gif", "webp")
 private val RECENT_PHONES_ONLY = listOf("heic", "heif", "avif")
+private val ICON_NAME = Regex("ic(o|ô|o\u0302)n", RegexOption.IGNORE_CASE)
 
 /** Conseil pour un nom comme « icon.png.jpg », qui s'affiche « icon.png ». */
 internal const val HIDDEN_EXTENSIONS =
@@ -25,13 +26,18 @@ private const val HEAVY_ICON = 2_000_000L
 /** Vérifie tout ce que la personne a déposé dans [root], `assets/personalization`. */
 internal fun checkContents(root: File, report: Report) {
     readJson(root, "app", report, ::readIdentity)
-    readJson(root, "messages", report) { json, place -> checkMessages(json, root.namesIn("audio"), place) }
-    readJson(root, "game", report, ::checkGame)
+    val hasMessage = readJson(root, "messages", report) { json, place ->
+        checkMessages(json, root.namesIn("audio"), place)
+    }
+    val hasGame = readJson(root, "game", report, ::checkGame)
     checkNames(root, report)
     root.resolve("icon.png").takeIf(File::isFile)?.let { checkIcon(it, report) }
-    checkFormats(root, "images", IMAGES, report)
-    checkFormats(root, "gifs", GIFS, report)
+    val hasPicture = checkFormats(root, "images", IMAGES, report) or checkFormats(root, "gifs", GIFS, report)
     checkFormats(root, "audio", SOUNDS, report)
+    if (hasMessage == false && hasGame != true && !hasPicture) {
+        report.warnings += "messages.json : la touche cœur n'aura rien à montrer. " +
+            "Ajoutez un message sans « when », une photo ou le jeu"
+    }
 }
 
 /** Lit `[name].json` ou, à défaut, son exemple. Rend `null` s'il n'y a rien de lisible. */
@@ -74,7 +80,7 @@ private fun checkNames(root: File, report: Report) {
 /** Nom que [name] devait sans doute porter, parmi ceux qui manquent. */
 private fun intendedName(name: String, extension: String, missing: List<String>): String? =
     missing.find { name.startsWith(it, ignoreCase = true) } ?: when (extension) {
-        in IMAGES, in RECENT_PHONES_ONLY -> missing.find { it == "icon.png" && name.withoutAccents().startsWith("icon") }
+        in IMAGES, in RECENT_PHONES_ONLY -> missing.find { it == "icon.png" && ICON_NAME.matchesAt(name, 0) }
         "json" -> closest(name, missing - "icon.png")
         "txt", "" -> closest(name, missing - "icon.png", typos = 1)
         else -> null
@@ -95,18 +101,19 @@ private fun checkIcon(file: File, report: Report) {
     }
 }
 
-private fun checkFormats(root: File, folder: String, formats: List<String>, report: Report) {
-    for (name in root.namesIn(folder)) {
-        val file = root.resolve("$folder/$name")
-        val extension = file.extension.lowercase()
-        if (file.isFile && extension in formats) continue
-        report.warnings += "$folder/$name : " + when {
+/** Signale les fichiers que l'app ignorera. Rend vrai s'il en reste au moins un. */
+private fun checkFormats(root: File, folder: String, formats: List<String>, report: Report): Boolean {
+    val files = root.namesIn(folder).map { root.resolve("$folder/$it") }
+    val (readable, ignored) = files.partition { it.isFile && it.extension.lowercase() in formats }
+    for (file in ignored) {
+        report.warnings += "$folder/${file.name} : " + when {
             file.isDirectory -> "les sous-dossiers sont ignorés, déposez les fichiers directement dans $folder/"
-            folder == "images" && extension in RECENT_PHONES_ONLY ->
+            folder == "images" && file.extension.lowercase() in RECENT_PHONES_ONLY ->
                 "tous les téléphones ne savent pas lire ce format, mieux vaut convertir l'image en .jpg"
             else -> "format non pris en charge, l'app l'ignorera. Formats possibles : ${formats.joinToString { ".$it" }}"
         }
     }
+    return readable.isNotEmpty()
 }
 
 /** Noms des fichiers d'un dossier, sans ceux que le système y ajoute. */

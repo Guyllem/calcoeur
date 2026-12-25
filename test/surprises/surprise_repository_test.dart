@@ -74,22 +74,33 @@ void main() {
   });
 
   test('retrouve un son malgré la façon d’écrire les accents', () async {
-    for (final file in ['Noël.mp3', 'NOËL.MP3', 'Noe\u0308l.mp3']) {
+    Future<String?> find(String name, {required String among}) async {
       final surprises = await load({
-        messages: '[{"text": "a", "audio": "Noël.mp3"}]',
+        messages: '[{"text": "a", "audio": "$name"}]',
         game: '{"enabled": false}',
-        '$root/audio/$file': '',
+        '$root/audio/$among': '',
       });
-      final message = surprises.single as MessageSurprise;
-      expect(message.audio, '$root/audio/$file');
+      return (surprises.single as MessageSurprise).audio;
     }
+
+    for (final (name, file) in [
+      ('Noël.mp3', 'Noël.mp3'),
+      ('Noël.mp3', 'NOËL.MP3'),
+      ('Noël.mp3', 'Noe\u0308l.mp3'),
+      ('Noe\u0308l.mp3', 'Noël.mp3'),
+      ('Dvořák.mp3', 'Dvor\u030ca\u0301k.mp3'),
+      ('Nguyễn.mp3', 'Nguye\u0302\u0303n.mp3'),
+    ]) {
+      expect(await find(name, among: file), '$root/audio/$file');
+    }
+    expect(await find('Песня.mp3', among: 'Город.mp3'), isNull);
   });
 
   test('préfère le nom exact à un nom qui lui ressemble', () async {
     final surprises = await load({
       messages: '[{"text": "a", "audio": "Été.mp3"}]',
       game: '{"enabled": false}',
-      '$root/audio/Ete.mp3': '',
+      '$root/audio/Été.MP3': '',
       '$root/audio/Été.mp3': '',
       '$root/audio/été.mp3': '',
     });

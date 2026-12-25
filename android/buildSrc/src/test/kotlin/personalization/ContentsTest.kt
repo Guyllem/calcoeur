@@ -10,6 +10,8 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 
+private const val MESSAGE = """[ { "text": "Coucou" } ]"""
+
 class ContentsTest {
     private val root = createTempDirectory("personalization").toFile()
     private val report = Report()
@@ -100,10 +102,38 @@ class ContentsTest {
         }
 
         write("messages.json.txt")
-        write("messages.json", "[]")
+        write("messages.json", MESSAGE)
         check()
         assertEquals(emptyList(), report.errors)
         assertContains(report.warnings.single(), "messages.json.txt")
+    }
+
+    @Test
+    fun `avertit quand la touche coeur n'aurait rien a montrer`() {
+        fun warnings(): List<String> {
+            report.warnings.clear()
+            check()
+            assertEquals(emptyList(), report.errors)
+            return report.warnings.toList()
+        }
+
+        write("game.json", """{ "enabled": false }""")
+        for (messages in listOf("[]", """[ { "text": "Bien vu", "when": "1402" } ]""")) {
+            write("messages.json", messages)
+            assertContains(warnings().single(), "la touche cœur n'aura rien à montrer")
+        }
+
+        write("images/gare.jpg")
+        assertEquals(emptyList(), warnings())
+        root.resolve("images").deleteRecursively()
+        write("gifs/danse.gif")
+        assertEquals(emptyList(), warnings())
+        root.resolve("gifs").deleteRecursively()
+        write("messages.json", MESSAGE)
+        assertEquals(emptyList(), warnings())
+        write("messages.json", "[]")
+        write("game.json", """{ "steps": [ { "id": "fin", "text": "Fin" } ] }""")
+        assertEquals(emptyList(), warnings())
     }
 
     @Test

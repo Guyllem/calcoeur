@@ -45,11 +45,19 @@ class MessagesTest {
 
     @Test
     fun `reconnait un son malgre la casse et la facon d'ecrire les accents`() {
-        val message = """[ { "text": "Coucou", "audio": "Noël.mp3" } ]"""
+        fun check(name: String, file: String) = errors("""[ { "text": "Coucou", "audio": "$name" } ]""", file)
 
-        for (file in listOf("Noël.mp3", "NOËL.MP3", "Noe\u0308l.mp3")) {
-            assertEquals(emptyList(), errors(message, file), file)
-        }
+        val writings = listOf(
+            "Noël.mp3" to "Noël.mp3",
+            "Noël.mp3" to "NOËL.MP3",
+            "Noël.mp3" to "Noe\u0308l.mp3",
+            "Noe\u0308l.mp3" to "Noël.mp3",
+            "Dvořák.mp3" to "Dvor\u030ca\u0301k.mp3",
+            "Nguyễn.mp3" to "Nguye\u0302\u0303n.mp3",
+        )
+        for ((name, file) in writings) assertEquals(emptyList(), check(name, file), file)
+        check("Песня.mp3", "Город.mp3").assertOnly("introuvable")
+        check("Noel.mp3", "Noël.mp3").assertOnly("introuvable", "« Noël.mp3 »")
     }
 
     @Test
