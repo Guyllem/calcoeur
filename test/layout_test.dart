@@ -1,5 +1,6 @@
 import 'package:calcoeur/features/calculator/presentation/math/math_line.dart';
 import 'package:calcoeur/features/calculator/presentation/widgets/calculator_display.dart';
+import 'package:calcoeur/features/calculator/presentation/widgets/display_message.dart';
 import 'package:calcoeur/features/calculator/presentation/widgets/keypad.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,6 +23,25 @@ void main() {
       expect(top, greaterThanOrEqualTo(0));
       expect(bottom, lessThanOrEqualTo(element.size!.height));
     }
+  }
+
+  /// Le message du bas ne recouvre pas l'expression.
+  void expectClearMessage(WidgetTester tester) {
+    final display = tester.getTopLeft(find.byType(CalculatorDisplay)).dy;
+    final bottom = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((paint) => paint.painter)
+        .whereType<MathLinePainter>()
+        .map((painter) => painter.placement.baseline)
+        .reduce((a, b) => a > b ? a : b);
+    final box = tester.renderObject<RenderBox>(
+      find.descendant(
+        of: find.byType(DisplayMessage),
+        matching: find.byType(RichText),
+      ),
+    );
+    final top = box.localToGlobal(Offset(0, box.size.height * 0.2)).dy;
+    expect(top, greaterThanOrEqualTo(display + bottom));
   }
 
   const sizes = {
@@ -56,6 +76,12 @@ void main() {
         await app.press('argument sinus hyperbolique');
         await app.type('/0=');
         await tester.pumpAndSettle();
+
+        await app.press('Tout effacer');
+        await app.type('(12+34)/0=');
+        await tester.pumpAndSettle();
+        expectWholeLines(tester);
+        expectClearMessage(tester);
 
         await app.press('Tout effacer');
         await app.type('5');

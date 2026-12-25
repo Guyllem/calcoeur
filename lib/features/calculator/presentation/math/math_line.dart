@@ -93,7 +93,10 @@ class _BlinkingCaretState extends State<BlinkingCaret> {
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onShow: _restart, onHide: _stop);
+    _lifecycle = AppLifecycleListener(
+      onShow: () => setState(_restart),
+      onHide: _stop,
+    );
     _restart();
   }
 

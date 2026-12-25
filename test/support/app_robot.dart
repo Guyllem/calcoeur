@@ -94,6 +94,13 @@ class AppRobot {
         handler,
       );
 
+  /// Laisse finir les animations, et passer le temps d'un double appui.
+  Future<void> settle() async {
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+  }
+
   Finder key(String name) => find.bySemanticsLabel(_keys[name] ?? name);
 
   /// Appuie sur les touches de [keys], une par caractère.
@@ -119,6 +126,13 @@ class AppRobot {
     final [expression, ...rest] = _displayParts;
     return (expression.label, rest.firstOrNull?.label ?? '');
   }
+
+  /// Ce que TalkBack propose de faire dans l'affichage.
+  List<String> get displayActions => [
+    for (final id
+        in _displayParts.first.customSemanticsActionIds ?? const <int>[])
+      CustomSemanticsAction.getAction(id)!.label!,
+  ];
 
   /// Vrai si TalkBack annonce de lui-même le résultat ou le message affiché.
   bool get isAnnounced => _displayParts.last.flagsCollection.isLiveRegion;

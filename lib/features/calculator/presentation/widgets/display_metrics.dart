@@ -77,6 +77,9 @@ final class DisplayMetrics {
   double numberTop({required bool isAnswered}) =>
       (isAnswered ? _solvedBaseline : _mainBaseline) + 0.3 * _small;
 
+  /// La hauteur d'un message, sous la saisie.
+  double get messageHeight => size.height - numberTop(isAnswered: false);
+
   /// L'abscisse à l'écran du point [x] de [layout], aligné à droite, quand la
   /// ligne a défilé de [scrolled].
   double toScreen(

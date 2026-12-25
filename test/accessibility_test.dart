@@ -18,6 +18,7 @@ void main() {
 
     await app.togglePanel();
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     final labels = [
       for (final key in tester.widgetList<VelvetKey>(find.byType(VelvetKey)))
         key.semanticLabel,
@@ -38,6 +39,57 @@ void main() {
     await tester.pumpAndSettle();
     expect(app.display, ('2 fois 3', 'égale 6'));
     handle.dispose();
+  });
+
+  testWidgets('TalkBack corrige au milieu', (tester) async {
+    final app = AppRobot(tester);
+    await app.open();
+    await app.type('12*3');
+    Future<void> act(String label) async {
+      tester.semantics.customAction(
+        find.semantics.byLabel(app.display.$1),
+        CustomSemanticsAction(label: label),
+      );
+      await tester.pump();
+    }
+
+    await act('Curseur à gauche');
+    expect(app.display.$2, 'Curseur après fois');
+    expect(app.isAnnounced, isTrue);
+    await app.type('4');
+    expect(app.display.$1, '12 fois 43');
+
+    await act('Curseur à droite');
+    expect(app.display.$2, 'Curseur à la fin');
+    for (var i = 0; i < 9; i++) {
+      await act('Curseur à gauche');
+    }
+    expect(app.display.$2, 'Curseur au début');
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('TalkBack reprend un calcul de l’historique', (tester) async {
+    final app = AppRobot(tester);
+    await app.open();
+    await app.type('2+3=');
+    await app.press('Tout effacer');
+    await app.press('Historique');
+    await tester.pumpAndSettle();
+    tester.semantics.tap(
+      find.semantics.byLabel(RegExp('2 plus 3.*Réutiliser')),
+    );
+    await tester.pumpAndSettle();
+    expect(app.display.$1, '2 plus 3');
+  });
+
+  testWidgets('TalkBack ne propose de copier que s’il y a de quoi', (
+    tester,
+  ) async {
+    final app = AppRobot(tester);
+    await app.open();
+    expect(app.displayActions, ['Coller']);
+    await app.type('5');
+    expect(app.displayActions, contains('Copier'));
   });
 
   testWidgets('TalkBack lit le calcul et annonce le résultat', (tester) async {

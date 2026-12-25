@@ -13,7 +13,8 @@ extension CalcErrorMessage on CalcError {
   };
 }
 
-/// Un message bref, à la place du résultat en direct.
+/// Un message bref, à la place du résultat en direct. Il rapetisse plutôt que de
+/// recouvrir la saisie.
 class DisplayMessage extends StatelessWidget {
   const DisplayMessage(this.text, {super.key, this.isError = false});
 
@@ -29,10 +30,11 @@ class DisplayMessage extends StatelessWidget {
         Opacity(opacity: opacity, child: child),
     child: FittedBox(
       fit: BoxFit.scaleDown,
-      alignment: Alignment.centerRight,
+      alignment: Alignment.bottomRight,
       child: Text(
         text,
         maxLines: 1,
+        textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
         style: Velvet.text(18, color: isError ? Velvet.peach : Velvet.mist),
       ),
     ),

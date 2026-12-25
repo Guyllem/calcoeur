@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/theme/velvet.dart';
 import '../../domain/entry.dart';
+import '../../domain/expression_parser.dart';
+import '../../domain/expression_speech.dart';
 import '../../domain/number_text.dart';
 import '../calculator_controller.dart';
 import '../math/math_layout.dart';
@@ -59,6 +61,7 @@ class _CalculatorDisplayState extends State<CalculatorDisplay>
   late MathLayout _expression;
   MathLayout? _number;
   double _previousScale = 1;
+  Size? _size;
   String? _notice;
   Timer? _noticeTimer;
 
@@ -193,8 +196,23 @@ class _CalculatorDisplayState extends State<CalculatorDisplay>
   Future<void> _paste() async {
     ContextMenuController.removeAny();
     final data = await Clipboard.getData(Clipboard.kTextPlain);
-    if (!mounted || _controller.paste(data?.text ?? '')) return;
-    _notify('Ce texte n’est pas un calcul');
+    if (!mounted) return;
+    final text = data?.text?.trim() ?? '';
+    if (text.isEmpty) return _notify('Rien à coller');
+    if (!_controller.paste(text)) _notify('Ce texte n’est pas un calcul');
+  }
+
+  /// Avance ou recule le curseur d'un élément pour TalkBack, et dit où il est.
+  void _stepCaret(int step) {
+    _controller.moveCaret(_entry.caret + step);
+    final Entry(:caret, :tokens) = _entry;
+    _notify(switch (caret) {
+      0 => 'Curseur au début',
+      _ when caret == tokens.length => 'Curseur à la fin',
+      _ =>
+        'Curseur après '
+            '${speakExpression(parseExpression([tokens[caret - 1]]))}',
+    });
   }
 
   void _notify(String message) {
@@ -228,6 +246,10 @@ class _CalculatorDisplayState extends State<CalculatorDisplay>
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final metrics = DisplayMetrics(constraints.biggest);
+      if (_size != metrics.size) {
+        _size = metrics.size;
+        WidgetsBinding.instance.addPostFrameCallback((_) => _revealCaret());
+      }
       return Stack(
         fit: StackFit.expand,
         children: [
@@ -248,6 +270,7 @@ class _CalculatorDisplayState extends State<CalculatorDisplay>
             notice: _notice,
             onCopy: _copy,
             onPaste: _paste,
+            onStepCaret: _stepCaret,
           ),
         ],
       );
@@ -308,6 +331,7 @@ class _CalculatorDisplayState extends State<CalculatorDisplay>
             left: edge,
             right: edge,
             bottom: 0,
+            height: metrics.messageHeight,
             child: DisplayMessage(message, isError: _notice == null),
           ),
       ],

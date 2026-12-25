@@ -20,6 +20,7 @@ class DisplaySemantics extends StatelessWidget {
     required this.notice,
     required this.onCopy,
     required this.onPaste,
+    required this.onStepCaret,
   });
 
   final CalculatorController controller;
@@ -29,6 +30,10 @@ class DisplaySemantics extends StatelessWidget {
   final String? notice;
   final VoidCallback onCopy;
   final VoidCallback onPaste;
+
+  /// Déplace le curseur d'autant d'éléments. Android réserve les gestes de
+  /// lecture aux champs de texte : ce sont donc des actions à part entière.
+  final ValueChanged<int> onStepCaret;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -44,8 +49,15 @@ class DisplaySemantics extends StatelessWidget {
         _ => entry.isAnswered ? 'égale $spoken' : 'aperçu : $spoken',
       };
       final actions = {
-        const CustomSemanticsAction(label: 'Copier'): onCopy,
+        if (!entry.isEmpty)
+          const CustomSemanticsAction(label: 'Copier'): onCopy,
         const CustomSemanticsAction(label: 'Coller'): onPaste,
+        if (!entry.isEmpty) ...{
+          const CustomSemanticsAction(label: 'Curseur à gauche'): () =>
+              onStepCaret(-1),
+          const CustomSemanticsAction(label: 'Curseur à droite'): () =>
+              onStepCaret(1),
+        },
       };
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -55,10 +67,6 @@ class DisplaySemantics extends StatelessWidget {
             label: entry.isEmpty
                 ? 'Rien de saisi'
                 : speakExpression(controller.expression),
-            onMoveCursorBackwardByCharacter: (_) =>
-                controller.moveCaret(entry.caret - 1),
-            onMoveCursorForwardByCharacter: (_) =>
-                controller.moveCaret(entry.caret + 1),
             customSemanticsActions: actions,
             child: SizedBox(
               height: metrics.numberTop(isAnswered: entry.isAnswered),

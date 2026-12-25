@@ -156,14 +156,21 @@ class _Unfold extends StatelessWidget {
 /// La part de chaque zone, pour une hauteur d'écran donnée.
 ///
 /// Le clavier et le volet se partagent la place selon des rangées de référence :
-/// une rangée du volet vaut 0,8 rangée du clavier.
+/// une rangée du volet vaut 0,8 rangée du clavier. Volet ouvert, l'affichage cède
+/// de sa place tant qu'une touche du volet n'atteint pas 48 points de haut.
 final class _Proportions {
   _Proportions(double height)
     : _closedRow = math.min((height - _bar) * 0.66 / _keypadRows, 84),
-      _openRow = math.min(
-        (height * 0.83 - _bar) / (_keypadRows + _panelRows * _panelShare),
-        66,
-      );
+      _openRow = math.min((height - _bar - _displayBeside(height)) / _rows, 66);
+
+  /// La hauteur de l'affichage quand le volet est ouvert.
+  static double _displayBeside(double height) {
+    final wanted = height * 0.17;
+    final left = height - _bar - _rows * 48 / _panelShare;
+    return left.clamp(math.min(wanted, _shortestDisplay), wanted);
+  }
+
+  static const _shortestDisplay = 94.0;
 
   /// L'espace entre l'affichage et les touches.
   static const gap = 12.0;
@@ -172,6 +179,7 @@ final class _Proportions {
   static const _keypadRows = 6;
   static const _panelRows = 4;
   static const _panelShare = 0.8;
+  static const _rows = _keypadRows + _panelRows * _panelShare;
 
   final double _closedRow;
   final double _openRow;

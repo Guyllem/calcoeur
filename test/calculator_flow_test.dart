@@ -130,6 +130,36 @@ void main() {
     expect(app.display.$1, '12');
   });
 
+  testWidgets('deux doigts qui se relaient sur une touche comptent chacun', (
+    tester,
+  ) async {
+    final app = AppRobot(tester);
+    await app.open();
+    await app.type('1');
+    final zero = tester.getCenter(app.key('0'));
+    final first = await tester.startGesture(zero);
+    final second = await tester.startGesture(zero, pointer: 2);
+    await first.up();
+    await second.up();
+    await tester.pump();
+    expect(app.display.$1, '100');
+  });
+
+  testWidgets('une touche repliée sous le doigt ne gêne rien', (tester) async {
+    final app = AppRobot(tester);
+    await app.open();
+    await app.togglePanel();
+    await app.press('Fonctions scientifiques');
+    final gesture = await tester.startGesture(
+      tester.getCenter(app.key('Constante e')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(ScientificPanel), findsNothing);
+    await gesture.up();
+    await tester.pump();
+    expect(app.display.$1, 'e');
+  });
+
   testWidgets('un geste du système annule l’appui qu’il reprend', (
     tester,
   ) async {
@@ -142,6 +172,41 @@ void main() {
     await gesture.cancel();
     await tester.pump();
     expect(app.display.$1, '12');
+  });
+
+  testWidgets('une capture à trois doigts n’écrit rien', (tester) async {
+    final app = AppRobot(tester);
+    await app.open();
+    await app.type('12');
+    final fingers = [
+      for (final (index, name) in ['4', '5', '6'].indexed)
+        await tester.startGesture(
+          tester.getCenter(app.key(name)),
+          pointer: index + 1,
+        ),
+    ];
+    await tester.pump();
+    expect(app.display.$1, '12456');
+    for (final finger in fingers) {
+      await finger.cancel();
+    }
+    await tester.pump();
+    expect(app.display.$1, '12');
+  });
+
+  testWidgets('ouvrir une page garde l’appui d’un doigt encore posé', (
+    tester,
+  ) async {
+    final app = AppRobot(tester);
+    await app.open();
+    await app.type('12');
+    await tester.startGesture(tester.getCenter(app.key('5')), pointer: 9);
+    await app.press('Historique');
+    await tester.pumpAndSettle();
+    expect(find.text('Historique'), findsOneWidget);
+    await tester.tapAt(const Offset(200, 60));
+    await tester.pumpAndSettle();
+    expect(app.display.$1, '125');
   });
 
   testWidgets('le curseur se pose au doigt et se fait glisser', (tester) async {
@@ -201,7 +266,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Copier'), findsNothing);
     await tester.tap(find.text('Coller'));
-    await tester.pump();
+    await app.settle();
     expect(app.display.$2, 'aperçu : 1001,5');
 
     app.clipboard = 'bonjour';
@@ -212,6 +277,32 @@ void main() {
     expect(app.display.$2, 'Ce texte n’est pas un calcul');
     await tester.pump(const Duration(seconds: 2));
     expect(app.display.$2, 'aperçu : 1001,5');
+  });
+
+  testWidgets('sans rien à copier ni à coller, il le dit', (tester) async {
+    final app = AppRobot(tester);
+    await app.open();
+    app.clipboard = '';
+    await tester.longPress(find.byType(CalculatorDisplay));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Coller'));
+    await tester.pump();
+    expect(app.display.$2, 'Rien à coller');
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('refermer le menu ne rouvre pas le calcul', (tester) async {
+    final app = AppRobot(tester);
+    await app.open();
+    await app.type('12+3=');
+    await tester.pumpAndSettle();
+    final display = find.byType(CalculatorDisplay);
+    await tester.longPress(display);
+    await tester.pumpAndSettle();
+    await tester.tapAt(tester.getTopLeft(display) + const Offset(30, 30));
+    await tester.pumpAndSettle();
+    expect(find.text('Copier'), findsNothing);
+    expect(app.display, ('12 plus 3', 'égale 15'));
   });
 
   for (final elsewhere in [
@@ -287,11 +378,192 @@ void main() {
     await app.press('Historique');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tout effacer'));
-    await tester.pumpAndSettle();
+    await app.settle();
     expect(find.text('Historique effacé.'), findsOneWidget);
     await tester.tap(find.text('Annuler'));
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel(RegExp('Réutiliser')), findsNWidgets(2));
+  });
+
+  testWidgets('l’historique effacé se retrouve même après l’avoir refermé', (
+    tester,
+  ) async {
+    final app = AppRobot(tester);
+    await app.open();
+    await app.type('2+3=');
+    for (final (between, isRestorable) in [('', true), ('4*5=', false)]) {
+      await app.press('Historique');
+      await app.settle();
+      await tester.tap(find.text('Tout effacer'));
+      await app.settle();
+      await tester.tapAt(const Offset(200, 60));
+      await app.settle();
+      await app.type(between);
+      await app.press('Historique');
+      await app.settle();
+      expect(
+        find.text('Annuler'),
+        isRestorable ? findsOneWidget : findsNothing,
+      );
+      if (isRestorable) await tester.tap(find.text('Annuler'));
+      await app.settle();
+      await tester.tapAt(const Offset(200, 60));
+      await app.settle();
+    }
+  });
+
+  group('un double appui n’atteint pas ce qui est dessous', () {
+    for (final delay in [60, 150, 280]) {
+      Future<void> tapTwice(AppRobot app, Finder target) async {
+        final position = app.tester.getCenter(target);
+        await app.tester.tapAt(position);
+        await app.tester.pump();
+        await app.tester.pump(Duration(milliseconds: delay));
+        await app.tester.tapAt(position);
+        await app.settle();
+      }
+
+      Future<AppRobot> open(WidgetTester tester, String keys) async {
+        final app = AppRobot(tester);
+        await app.open(
+          messages: [
+            {'text': 'Coucou'},
+          ],
+        );
+        await app.type(keys);
+        await app.settle();
+        return app;
+      }
+
+      testWidgets('en ouvrant l’historique, $delay ms', (tester) async {
+        final app = await open(tester, '7*8=');
+        await tapTwice(app, app.key('Historique'));
+        expect(find.text('Tout effacer'), findsOneWidget);
+      });
+
+      testWidgets('en reprenant un calcul, $delay ms', (tester) async {
+        final app = await open(tester, '7*8=9+1=2+2=');
+        await app.press('Tout effacer');
+        for (final line in ['7 fois 8', '9 plus 1', '2 plus 2']) {
+          await app.press('Historique');
+          await app.settle();
+          await tapTwice(
+            app,
+            find.bySemanticsLabel(RegExp('$line.*Réutiliser')),
+          );
+          expect(app.display.$1, line);
+        }
+      });
+
+      testWidgets('en effaçant puis en annulant, $delay ms', (tester) async {
+        final app = await open(tester, '7*8=9+1=2+2=');
+        await app.press('Tout effacer');
+        await app.type('4*7');
+        await app.press('Historique');
+        await app.settle();
+        await tapTwice(app, find.text('Tout effacer'));
+        expect(find.text('Historique effacé.'), findsOneWidget);
+        await tapTwice(app, find.text('Annuler'));
+        expect(find.text('Tout effacer'), findsOneWidget);
+        expect(app.display.$1, '4 fois 7');
+      });
+
+      testWidgets('en copiant et en collant, $delay ms', (tester) async {
+        final app = await open(tester, '12+3=');
+        final display = find.byType(CalculatorDisplay);
+        await tester.longPress(display);
+        await app.settle();
+        await tapTwice(app, find.text('Copier'));
+        await tester.pump(const Duration(seconds: 2));
+        expect(app.display, ('12 plus 3', 'égale 15'));
+
+        await app.press('Tout effacer');
+        await app.type('98765');
+        await tester.longPress(display);
+        await app.settle();
+        await tapTwice(app, find.text('Coller'));
+        await app.type('4');
+        expect(app.display.$1, '98765154');
+      });
+    }
+  });
+
+  testWidgets('effacer un résultat ramène l’expression en douceur', (
+    tester,
+  ) async {
+    double baseline() => tester
+        .widgetList<CustomPaint>(
+          find.descendant(
+            of: find.byType(SingleChildScrollView),
+            matching: find.byType(CustomPaint),
+          ),
+        )
+        .map((paint) => paint.painter)
+        .whereType<MathLinePainter>()
+        .single
+        .placement
+        .baseline;
+
+    final app = AppRobot(tester);
+    await app.open();
+    await app.type('12+3');
+    await tester.pumpAndSettle();
+    final typed = baseline();
+    await app.press('Égal');
+    await tester.pumpAndSettle();
+    final solved = baseline();
+    expect(solved, lessThan(typed));
+
+    await app.press('Effacer');
+    expect(baseline(), lessThan(typed - (typed - solved) / 2));
+    await tester.pumpAndSettle();
+    expect(baseline(), typed);
+  });
+
+  testWidgets('replier le volet garde le curseur à l’écran', (tester) async {
+    final app = AppRobot(tester);
+    await app.open();
+    await app.togglePanel();
+    await app.type('1+22222+33333+44444+55555+66666+77777+88888+99999');
+    final line = tester.getRect(find.byType(BlinkingCaret));
+    await tester.dragFrom(Offset(200, line.center.dy), const Offset(900, 0));
+    await tester.pumpAndSettle();
+    await tester.tapAt(Offset(60, line.center.dy));
+    await tester.pumpAndSettle();
+    await app.togglePanel();
+    final caret = tester.getRect(find.byType(BlinkingCaret));
+    expect(caret.left, greaterThanOrEqualTo(0));
+    expect(caret.right, lessThanOrEqualTo(411));
+  });
+
+  testWidgets('au retour dans l’app, le curseur est visible aussitôt', (
+    tester,
+  ) async {
+    bool isVisible() => find
+        .descendant(
+          of: find.byType(BlinkingCaret),
+          matching: find.byType(DecoratedBox),
+        )
+        .evaluate()
+        .isNotEmpty;
+
+    final app = AppRobot(tester);
+    await app.open();
+    while (isVisible()) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pump();
+    expect(isVisible(), isTrue);
   });
 
   testWidgets('un appui ne reconstruit que l’affichage', (tester) async {

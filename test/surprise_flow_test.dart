@@ -726,7 +726,9 @@ void main() {
     await app.press('Une surprise');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 16));
-    expect(find.text('Coucou').hitTestable(), findsOneWidget);
+    expect(find.text('Coucou'), findsOneWidget);
+    final iris = tester.widget<HeartIris>(find.byType(HeartIris));
+    expect(iris.animation.isCompleted, isTrue);
     await tester.pumpAndSettle(const Duration(seconds: 1));
   });
 }
