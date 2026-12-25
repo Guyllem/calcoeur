@@ -10,11 +10,17 @@ private val OTHER_NAMES = setOf(
 )
 private val IMAGES = listOf("jpg", "jpeg", "png", "webp", "gif", "bmp")
 private val GIFS = listOf("gif", "webp")
-private val SOUNDS = listOf("mp3", "m4a", "aac", "ogg", "opus", "wav", "flac", "amr", "3gp", "mp4")
 private val RECENT_PHONES_ONLY = listOf("heic", "heif", "avif")
+
+/** Conseil pour un nom comme « icon.png.jpg », qui s'affiche « icon.png ». */
+internal const val HIDDEN_EXTENSIONS =
+    "Windows cache la fin des noms : dans l'Explorateur, activez Affichage, Afficher, Extensions de noms de fichiers"
 
 /** Côté de la plus grande icône produite, en pixels. */
 private const val SHARP_ICON_SIDE = 432
+
+/** Au-delà, l'icône alourdit l'app pour rien : elle y est aussi embarquée telle quelle. */
+private const val HEAVY_ICON = 2_000_000L
 
 /** Vérifie tout ce que la personne a déposé dans [root], `assets/personalization`. */
 internal fun checkContents(root: File, report: Report) {
@@ -43,25 +49,46 @@ internal fun <T> readJson(root: File, name: String, report: Report, read: (JsonV
     }
 }
 
-/** Repère un fichier mal nommé, que l'app remplacerait sans rien dire par un exemple. */
+/** Repère un fichier mal nommé, que l'app remplacerait sans rien dire par un exemple, ou qui n'est pas à sa place. */
 private fun checkNames(root: File, report: Report) {
     val present = root.namesIn(".")
     val missing = PERSONAL_FILES - present.toSet()
     for (name in present - PERSONAL_FILES.toSet() - OTHER_NAMES) {
-        val intended = closest(name.removeSuffix(".txt"), missing)
-        if (intended != null) {
-            report.errors += "$name : renommez ce fichier en $intended, sinon l'app l'ignorera"
-        } else {
-            report.warnings += "$name : ce fichier ne sert à rien ici, mais il sera embarqué dans l'app"
+        val extension = name.substringAfterLast('.', "").lowercase()
+        val intended = intendedName(name, extension, missing)
+        when {
+            root.resolve(name).isDirectory ->
+                report.warnings += "$name/ : ce dossier est ignoré. Déposez vos fichiers dans images/, gifs/ ou audio/"
+            intended != null -> {
+                val help = if (name.startsWith(intended, ignoreCase = true)) ". $HIDDEN_EXTENSIONS" else ""
+                report.errors += "$name : renommez ce fichier en $intended, sinon l'app l'ignorera$help"
+            }
+            extension in IMAGES + RECENT_PHONES_ONLY ->
+                report.warnings += "$name : pour que l'app montre cette image, déposez-la dans images/ ou gifs/"
+            extension in SOUNDS -> report.warnings += "$name : pour que l'app trouve ce son, déposez-le dans audio/"
+            else -> report.warnings += "$name : ce fichier ne sert à rien ici, mais il sera embarqué dans l'app"
         }
     }
 }
+
+/** Nom que [name] devait sans doute porter, parmi ceux qui manquent. */
+private fun intendedName(name: String, extension: String, missing: List<String>): String? =
+    missing.find { name.startsWith(it, ignoreCase = true) } ?: when (extension) {
+        in IMAGES, in RECENT_PHONES_ONLY -> missing.find { it == "icon.png" && name.withoutAccents().startsWith("icon") }
+        "json" -> closest(name, missing - "icon.png")
+        "txt", "" -> closest(name, missing - "icon.png", typos = 1)
+        else -> null
+    }
 
 private fun checkIcon(file: File, report: Report) {
     try {
         val (width, height) = artworkSize(file)
         if (minOf(width, height) < SHARP_ICON_SIDE) {
             report.warnings += "icon.png : avec $width × $height pixels, l'icône sera floue. Visez 1024 × 1024"
+        }
+        if (file.length() > HEAVY_ICON) {
+            val weight = file.length() / 1_000_000
+            report.warnings += "icon.png : ses $weight Mo alourdiront l'app pour rien. 1024 × 1024 pixels suffisent"
         }
     } catch (error: ArtworkException) {
         report.errors += "icon.png : ${error.message}"
@@ -82,6 +109,6 @@ private fun checkFormats(root: File, folder: String, formats: List<String>, repo
     }
 }
 
-/** Noms exacts des fichiers d'un dossier : Android distingue les majuscules, pas Windows. */
+/** Noms des fichiers d'un dossier, sans ceux que le système y ajoute. */
 private fun File.namesIn(folder: String): List<String> =
     resolve(folder).list().orEmpty().filterNot { it.startsWith(".") || it in listOf("Thumbs.db", "desktop.ini") }.sorted()

@@ -73,6 +73,30 @@ void main() {
     expect(ids(surprises), ['message:perso', 'jeu']);
   });
 
+  test('retrouve un son malgré la façon d’écrire les accents', () async {
+    for (final file in ['Noël.mp3', 'NOËL.MP3', 'Noe\u0308l.mp3']) {
+      final surprises = await load({
+        messages: '[{"text": "a", "audio": "Noël.mp3"}]',
+        game: '{"enabled": false}',
+        '$root/audio/$file': '',
+      });
+      final message = surprises.single as MessageSurprise;
+      expect(message.audio, '$root/audio/$file');
+    }
+  });
+
+  test('préfère le nom exact à un nom qui lui ressemble', () async {
+    final surprises = await load({
+      messages: '[{"text": "a", "audio": "Été.mp3"}]',
+      game: '{"enabled": false}',
+      '$root/audio/Ete.mp3': '',
+      '$root/audio/Été.mp3': '',
+      '$root/audio/été.mp3': '',
+    });
+    final message = surprises.single as MessageSurprise;
+    expect(message.audio, '$root/audio/Été.mp3');
+  });
+
   test('associe les sons et les images trouvés dans les assets', () async {
     final surprises = await load({
       messages:

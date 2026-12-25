@@ -1,13 +1,11 @@
 package personalization
 
-private const val MAX_DISTANCE = 2
-
-/** Candidat que [word] voulait sans doute désigner : même nom à la casse, à l'extension ou à deux lettres près. */
-internal fun closest(word: String, candidates: Collection<String>): String? {
+/** Candidat que [word] voulait sans doute désigner : même nom à la casse, à l'extension ou à [typos] lettres près. */
+internal fun closest(word: String, candidates: Collection<String>, typos: Int = 2): String? {
     val name = word.comparable()
     return candidates
         .associateWith { distance(name, it.comparable()) }
-        .filterValues { it <= MAX_DISTANCE && it < name.length }
+        .filterValues { it <= typos && it < name.length }
         .minByOrNull { it.value }
         ?.key
 }

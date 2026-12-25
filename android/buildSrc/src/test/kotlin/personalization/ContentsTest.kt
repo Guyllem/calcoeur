@@ -52,12 +52,12 @@ class ContentsTest {
     }
 
     @Test
-    fun `cherche les sons sans tolerer une difference de casse`() {
+    fun `cherche les sons dans leur dossier`() {
         write("audio/VALSE.mp3")
-        write("messages.json", """[ { "text": "a", "audio": "Valse.mp3" }, { "text": "b", "audio": "VALSE.mp3" } ]""")
+        write("messages.json", """[ { "text": "a", "audio": "tango.mp3" }, { "text": "b", "audio": "VALSE.mp3" } ]""")
         check()
 
-        report.errors.assertOnly("message 1", "« VALSE.mp3 »")
+        report.errors.assertOnly("message 1", "« tango.mp3 »")
     }
 
     @Test
@@ -78,16 +78,62 @@ class ContentsTest {
     }
 
     @Test
-    fun `repere un fichier mal nomme`() {
-        write("messages.json.txt")
-        check()
-        report.errors.assertOnly("messages.json.txt", "messages.json")
+    fun `repere un fichier mal nomme, meme quand Windows cache la fin du nom`() {
+        val intended = mapOf(
+            "messages.json.txt" to "messages.json",
+            "messages.json.json" to "messages.json",
+            "message.json" to "messages.json",
+            "messages.txt" to "messages.json",
+            "Game.json.txt" to "game.json",
+            "icon.png.jpg" to "icon.png",
+            "icon.png.png" to "icon.png",
+            "icon.jpg" to "icon.png",
+            "Icône.webp" to "icon.png",
+        )
+        for ((name, expected) in intended) {
+            write(name)
+            check()
+            report.errors.assertOnly("$name :", "renommez ce fichier en $expected")
+            assertEquals(name.startsWith(expected, ignoreCase = true), "Extensions de noms de fichiers" in report.errors.single())
+            root.resolve(name).delete()
+            report.errors.clear()
+        }
 
-        report.errors.clear()
+        write("messages.json.txt")
         write("messages.json", "[]")
         check()
         assertEquals(emptyList(), report.errors)
         assertContains(report.warnings.single(), "messages.json.txt")
+    }
+
+    @Test
+    fun `dit ou deposer ce qui n'est pas a sa place`() {
+        val advice = mapOf(
+            "gare.jpg" to "images/",
+            "coin.jpg" to "images/",
+            "map.png" to "images/",
+            "chien.heic" to "images/",
+            "valse.mp3" to "audio/",
+            "page.txt" to "ne sert à rien ici",
+            "photos/perdue.png" to "photos/ : ce dossier est ignoré",
+        )
+        for ((path, excerpt) in advice) {
+            write(path)
+            check()
+            assertEquals(emptyList(), report.errors, path)
+            assertContains(report.warnings.single(), excerpt)
+            root.resolve(path.substringBefore("/")).deleteRecursively()
+            report.warnings.clear()
+        }
+    }
+
+    @Test
+    fun `avertit d'une icone trop lourde`() {
+        ImageIO.write(BufferedImage(600, 600, TYPE_INT_RGB), "png", root.resolve("icon.png"))
+        root.resolve("icon.png").appendBytes(ByteArray(3_000_000))
+        check()
+        assertEquals(emptyList(), report.errors)
+        assertContains(report.warnings.single(), "3 Mo")
     }
 
     @Test

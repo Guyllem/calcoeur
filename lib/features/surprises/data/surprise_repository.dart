@@ -33,10 +33,14 @@ final class SurpriseRepository {
     final sounds = {
       for (final asset in assets)
         if (asset.startsWith(PersonalizationPaths.audio))
-          asset.toLowerCase(): asset,
+          PersonalizationPaths.comparable(asset): asset,
     };
-    String? findAudio(String name) =>
-        sounds['${PersonalizationPaths.audio}$name'.toLowerCase()];
+    String? findAudio(String name) {
+      final path = '${PersonalizationPaths.audio}$name';
+      return assets.contains(path)
+          ? path
+          : sounds[PersonalizationPaths.comparable(path)];
+    }
 
     return SurpriseContents(
       messages: [
