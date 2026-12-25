@@ -2,6 +2,7 @@ import 'package:calcoeur/features/calculator/presentation/math/math_line.dart';
 import 'package:calcoeur/features/calculator/presentation/widgets/calculator_display.dart';
 import 'package:calcoeur/features/calculator/presentation/widgets/keypad.dart';
 import 'package:calcoeur/features/calculator/presentation/widgets/scientific_panel.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -230,6 +231,38 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await app.type('0');
     expect(app.display.$2, 'aperçu : 321');
+  });
+
+  testWidgets('près du bord, le curseur l’emporte sur le geste retour', (
+    tester,
+  ) async {
+    (int, int)? band;
+    const channel = MethodChannel('calcoeur/edge');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      final [top, bottom] = call.arguments as List<Object?>;
+      band = (top! as int, bottom! as int);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    final app = AppRobot(tester);
+    await app.open();
+    tester.view.devicePixelRatio = 2;
+    tester.view.physicalSize = const Size(822, 1846);
+    await tester.pumpAndSettle();
+    await app.togglePanel();
+    final caret = tester.getRect(find.byType(BlinkingCaret));
+    expect(band!.$1, lessThan(caret.top * 2));
+    expect(band!.$2, greaterThan(caret.bottom * 2));
+    expect(band!.$2, lessThan(tester.getRect(app.key('7')).top * 2));
+
+    await app.press('Historique');
+    await tester.pumpAndSettle();
+    expect(band, (0, 0));
+    await tester.tapAt(const Offset(200, 60));
+    await tester.pumpAndSettle();
+    expect(band, isNot((0, 0)));
   });
 
   testWidgets('en fin de ligne, le curseur ne touche pas le dernier chiffre', (

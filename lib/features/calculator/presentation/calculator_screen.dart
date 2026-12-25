@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/theme/velvet.dart';
+import '../../../core/widgets/edge_drag_area.dart';
 import 'calculator_controller.dart';
 import 'widgets/calculator_display.dart';
 import 'widgets/calculator_top_bar.dart';
@@ -94,7 +95,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           onOpenHistory: widget.onOpenHistory,
           note: widget.note,
         ),
-        Expanded(child: CalculatorDisplay(controller: widget.controller)),
+        Expanded(
+          child: EdgeDragArea(
+            child: CalculatorDisplay(controller: widget.controller),
+          ),
+        ),
         const SizedBox(height: _Proportions.gap),
         _Unfold(
           animation: _openness,
