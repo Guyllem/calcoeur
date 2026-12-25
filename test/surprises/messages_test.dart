@@ -14,6 +14,15 @@ void main() {
     expect(message.id, 'message:Coucou');
   });
 
+  test('le même texte avec un autre son est une autre surprise', () {
+    String find(String name) => 'sons/$name';
+    final ids = {
+      for (final audio in [null, 'a.mp3', 'b.mp3'])
+        parse({'text': 'Écoute', 'audio': audio}, audio: find)!.id,
+    };
+    expect(ids, hasLength(3));
+  });
+
   test('ignore une entrée sans texte exploitable', () {
     for (final json in <Object?>[
       null,

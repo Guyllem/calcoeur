@@ -28,7 +28,7 @@ final class MessageSurprise extends Surprise {
   final Decimal? when;
 
   @override
-  String get id => 'message:$text';
+  String get id => ['message', text, ?audio].join(':');
 
   /// Lit une entrée de `messages.json`, ou `null` si elle est inexploitable.
   ///
