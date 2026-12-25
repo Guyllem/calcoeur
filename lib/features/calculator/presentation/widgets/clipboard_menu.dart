@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/velvet.dart';
 
-/// Le menu d'un appui long sur l'affichage : copier et coller.
+/// Le menu d'un appui long sur l'affichage : copier et coller. Toucher ailleurs
+/// le referme, sans retenir l'appui.
 class ClipboardMenu extends StatelessWidget {
   const ClipboardMenu({
     super.key,
@@ -32,17 +33,20 @@ class ClipboardMenu extends StatelessWidget {
           anchorAbove: position - _distance,
           anchorBelow: position + _distance,
         ),
-        child: Material(
-          color: Velvet.plum,
-          shape: const StadiumBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (onCopy case final onCopy?)
-                _MenuButton('Copier', onPressed: onCopy),
-              _MenuButton('Coller', onPressed: onPaste),
-            ],
+        child: TapRegion(
+          onTapOutside: (_) => ContextMenuController.removeAny(),
+          child: Material(
+            color: Velvet.plum,
+            shape: const StadiumBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (onCopy case final onCopy?)
+                  _MenuButton('Copier', onPressed: onCopy),
+                _MenuButton('Coller', onPressed: onPaste),
+              ],
+            ),
           ),
         ),
       ),

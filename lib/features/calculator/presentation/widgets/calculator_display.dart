@@ -165,7 +165,6 @@ class _CalculatorDisplayState extends State<CalculatorDisplay>
 
   /// Pose le curseur sous le doigt.
   void _placeCaret(Offset position) {
-    ContextMenuController.removeAny();
     if (_entry.isEmpty) return;
     final metrics = _metrics;
     final placement = _entry.isAnswered

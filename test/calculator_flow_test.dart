@@ -214,6 +214,33 @@ void main() {
     expect(app.display.$2, 'aperçu : 1001,5');
   });
 
+  for (final elsewhere in [
+    '7',
+    'Fonctions scientifiques',
+    'Historique',
+    'Une surprise',
+    'Angles en degrés. Passer en radians',
+  ]) {
+    testWidgets('le menu se referme en touchant « $elsewhere »', (
+      tester,
+    ) async {
+      final app = AppRobot(tester);
+      await app.open(
+        messages: [
+          {'text': 'Coucou'},
+        ],
+      );
+      await app.type('12+3');
+      await tester.longPress(find.byType(CalculatorDisplay));
+      await tester.pumpAndSettle();
+      expect(find.text('Copier'), findsOneWidget);
+
+      await app.press(elsewhere);
+      await tester.pumpAndSettle();
+      expect(find.text('Copier'), findsNothing);
+    });
+  }
+
   testWidgets('un message bref prend la place du résultat en direct', (
     tester,
   ) async {
