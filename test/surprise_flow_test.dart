@@ -17,6 +17,26 @@ void main() {
     await app.tester.pumpAndSettle();
   }
 
+  testWidgets('rien ne se répète, même en relançant l’app à chaque fois', (
+    tester,
+  ) async {
+    const texts = ['Un', 'Deux', 'Trois', 'Quatre', 'Cinq'];
+    final app = AppRobot(tester);
+    for (var round = 1; round <= 2; round++) {
+      final drawn = <String>{};
+      for (var i = 0; i < texts.length; i++) {
+        await app.open(
+          messages: [
+            for (final text in texts) {'text': text},
+          ],
+        );
+        await openSurprise(app);
+        drawn.addAll(texts.where((text) => tester.any(find.text(text))));
+      }
+      expect(drawn, texts.toSet(), reason: 'tour $round');
+    }
+  });
+
   group('message', () {
     testWidgets('s’ouvre depuis le cœur et se referme au doigt', (
       tester,
@@ -102,7 +122,13 @@ void main() {
         textScale: 1.3,
       );
       await openSurprise(app);
-      expect(find.byType(SingleChildScrollView).last, findsOneWidget);
+      final text = find.textContaining('Je pense à toi.');
+      expect(tester.getTopLeft(text).dy, greaterThan(0));
+      expect(tester.getBottomLeft(text).dy, greaterThan(568));
+
+      await tester.dragFrom(const Offset(160, 400), const Offset(0, -9000));
+      await tester.pumpAndSettle();
+      expect(tester.getBottomLeft(text).dy, lessThan(568));
     });
   });
 

@@ -119,13 +119,49 @@ void main() {
     );
     double hiddenWidth() =>
         tester.state<ScrollableState>(scroll).position.maxScrollExtent;
+    double scale() => tester
+        .widgetList<CustomPaint>(
+          find.descendant(of: scroll, matching: find.byType(CustomPaint)),
+        )
+        .map((paint) => paint.painter)
+        .whereType<MathLinePainter>()
+        .single
+        .placement
+        .scale;
 
     await app.type('123456');
     await tester.pumpAndSettle();
+    final full = scale();
     expect(hiddenWidth(), 0);
-    await app.type('+123456' * 8);
-    await tester.pumpAndSettle();
+
+    var previous = full;
+    for (final key in ('+123456' * 5).split('')) {
+      await tester.tap(app.key(key));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(scale() / previous, inInclusiveRange(0.95, 1.0001));
+        previous = scale();
+      }
+    }
+    expect(scale() / full, inInclusiveRange(0.5, 0.6));
     expect(hiddenWidth(), greaterThan(0));
+  });
+
+  testWidgets('un appui ramène à l’écran le curseur qu’on a fait défiler', (
+    tester,
+  ) async {
+    final app = AppRobot(tester);
+    await app.open();
+    await app.type('123456${'+123456' * 6}');
+    double caret() => tester.getCenter(find.byType(BlinkingCaret)).dx;
+    expect(caret(), lessThan(411));
+
+    final line = tester.getCenter(find.byType(BlinkingCaret)).dy;
+    await tester.dragFrom(Offset(100, line), const Offset(250, 0));
+    await tester.pumpAndSettle();
+    expect(caret(), greaterThan(411));
+    await app.type('7');
+    expect(caret(), lessThan(411));
   });
 
   testWidgets('l’historique reste au-dessus de la barre de navigation', (
