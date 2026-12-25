@@ -1,5 +1,7 @@
 gradle-wrapper.jar
-/.gradle
+.gradle/
+.kotlin/
+/buildSrc/build/
 /captures/
 /gradlew
 /gradlew.bat
