@@ -1,0 +1,245 @@
+import 'package:calcoeur/features/calculator/domain/decimal.dart';
+import 'package:calcoeur/features/calculator/domain/entry.dart';
+import 'package:calcoeur/features/calculator/domain/expression_parser.dart';
+import 'package:calcoeur/features/calculator/domain/expression_text.dart';
+import 'package:calcoeur/features/calculator/domain/token.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Les touches du clavier, une par caractère.
+const _keys = <String, Token>{
+  ',': Punctuation.comma,
+  'E': Punctuation.exponent,
+  '(': Punctuation.open,
+  ')': Punctuation.close,
+  '+': Operator.plus,
+  '-': Operator.minus,
+  '*': Operator.times,
+  '/': Operator.divide,
+  '^': Operator.power,
+  'C': Operator.combinations,
+  'R': Operator.nthRoot,
+  '√': Prefix.squareRoot,
+  's': MathFunction.sin,
+  '²': Postfix.square,
+  '!': Postfix.factorial,
+  '%': Postfix.percent,
+  'π': Constant.pi,
+};
+
+Token _key(String key) => _keys[key] ?? DigitToken(int.parse(key));
+
+extension on Entry {
+  /// Appuie sur une touche par caractère.
+  Entry type(String keys) =>
+      keys.split('').fold(this, (entry, key) => entry.insert(_key(key)));
+
+  String get text => writeText(parseExpression(tokens));
+}
+
+void main() {
+  Entry type(String keys) => const Entry.empty().type(keys);
+
+  group('zéros et virgule', () {
+    test('la virgule n’écrit que la virgule', () {
+      expect(type(',5').tokens, [Punctuation.comma, const DigitToken(5)]);
+    });
+
+    test('les zéros inutiles disparaissent', () {
+      expect(type('007').text, '7');
+      expect(type('5+007').text, '5 + 7');
+      expect(type('00').text, '0');
+      expect(type('10').text, '10');
+      expect(type('0,05').text, '0,05');
+      expect(type('1,500').text, '1,500');
+      expect(type('2E05').text, '2E5');
+    });
+
+    test('un zéro saisi seul est conservé devant un opérateur', () {
+      expect(type('0*5').text, '0 × 5');
+      expect(type('0^2').text, '0^2');
+    });
+
+    test('une seule virgule par nombre, y compris au milieu', () {
+      expect(type('1,5,2').text, '1,52');
+      expect(type('1,5').moveCaret(1).type(',').text, '1,5');
+      expect(type('1,5^2,5').text, '1,5^2,5');
+    });
+
+    test('pas de virgule dans un exposant de dix', () {
+      expect(type('2E3,5').text, '2E35');
+      expect(type('2E-3,5').text, '2E−35');
+      expect(type('12,5').moveCaret(1).type('E').text, '12,5');
+    });
+  });
+
+  group('effacement', () {
+    test('chaque effacement annule exactement un appui', () {
+      const keys = '05,3+-*√16)(2²π,7E-2';
+      final states = [const Entry.empty()];
+      for (final key in keys.split('')) {
+        final next = states.last.type(key);
+        if (!identical(next, states.last)) states.add(next);
+      }
+      var entry = states.last;
+      for (final expected in states.reversed.skip(1)) {
+        entry = entry.erase();
+        expect(entry.tokens, expected.tokens);
+        expect(entry.caret, expected.caret);
+      }
+      expect(entry.isEmpty, isTrue);
+      expect(entry.erase(), same(entry));
+    });
+
+    test('après un déplacement, efface l’élément à gauche du curseur', () {
+      final entry = type('123').moveCaret(2).erase();
+      expect(entry.text, '13');
+      expect(entry.caret, 1);
+    });
+
+    test('au début, ne fait rien', () {
+      final entry = type('12').moveCaret(0);
+      expect(entry.erase(), same(entry));
+    });
+
+    test('un zéro devenu inutile disparaît avec le chiffre effacé', () {
+      final entry = type('105').moveCaret(1).erase();
+      expect(entry.text, '5');
+      expect(entry.caret, 0);
+    });
+
+    test('effacer une parenthèse ouvrante retire sa fermante', () {
+      expect(type('5*(2+3)').moveCaret(3).erase().text, '5 × 2 + 3');
+    });
+  });
+
+  group('opérateurs', () {
+    test('un opérateur remplace le précédent', () {
+      expect(type('5+*').text, '5 ×');
+      expect(type('5+-').text, '5 −');
+      expect(type('5*-+3').text, '5 + 3');
+    });
+
+    test('le signe moins peut suivre ×, ÷, ^, ( et le début', () {
+      expect(type('5*-3').text, '5 × −3');
+      expect(type('2^-3').text, '2^−3');
+      expect(type('(-3').text, '(−3)');
+      expect(type('-3').text, '−3');
+      expect(type('--3').text, '−3');
+    });
+
+    test('un opérateur sans opérande à gauche est ignoré', () {
+      expect(type('+').isEmpty, isTrue);
+      expect(type('(*').tokens, [Punctuation.open]);
+      expect(type('-+').tokens, [Operator.minus]);
+      expect(type('²').isEmpty, isTrue);
+      expect(type('5+²').text, '5 +');
+    });
+
+    test('un pourcentage ne se répète pas', () {
+      expect(type('50%%').text, '50%');
+    });
+  });
+
+  group('parenthèses', () {
+    test('on ouvre après un nombre : multiplication implicite', () {
+      expect(type('2(3').text, '2(3)');
+    });
+
+    test('on ne ferme que ce qui est ouvert et rempli', () {
+      expect(type('2)').text, '2');
+      expect(type('()').tokens, [Punctuation.open]);
+      expect(type('(2+)').tokens.last, Operator.plus);
+      expect(type('(2))').text, '(2)');
+      expect(type('s3)').text, 'sin(3)');
+    });
+
+    test('fermer plus tôt retire la fermante devenue de trop', () {
+      final entry = type('(2+3)').moveCaret(2).type(')');
+      expect(entry.text, '(2) + 3');
+    });
+  });
+
+  group('exposant de dix', () {
+    test('sans nombre devant, il part de 1', () {
+      expect(type('E5').text, '1E5');
+      expect(type('E5').erase().erase().isEmpty, isTrue);
+    });
+
+    test('un seul par nombre', () => expect(type('2E3E4').text, '2E34'));
+  });
+
+  group('au milieu de l’expression', () {
+    test('insère à la place du curseur', () {
+      final entry = type('13').moveCaret(1).type('2');
+      expect(entry.text, '123');
+      expect(entry.caret, 2);
+    });
+
+    test('un zéro inutile devant un nombre ne change rien', () {
+      final entry = type('5').moveCaret(0);
+      expect(entry.type('0'), same(entry));
+    });
+
+    test('le curseur reste dans l’expression', () {
+      expect(type('12').moveCaret(9).caret, 2);
+      expect(type('12').moveCaret(-3).caret, 0);
+    });
+
+    test('coller insère au curseur, puis s’efface élément par élément', () {
+      final pasted = type('1+').insertAll(readText('2,5')!);
+      expect(pasted.text, '1 + 2,5');
+      expect(pasted.erase().text, '1 + 2,');
+    });
+  });
+
+  group('après « = »', () {
+    Entry answered(String keys, int result) =>
+        type(keys).answer(Decimal.fromInt(result));
+
+    test('un chiffre démarre un nouveau calcul', () {
+      final entry = answered('5+3', 8).type('5');
+      expect(entry.text, '5');
+      expect(entry.isAnswered, isFalse);
+      expect(entry.erase().isEmpty, isTrue);
+    });
+
+    test('un opérateur repart du résultat', () {
+      expect(answered('5+3', 8).type('*2').text, '8 × 2');
+      expect(answered('5+3', 8).type('²').text, '8²');
+    });
+
+    test('un résultat négatif se met au carré en entier', () {
+      expect(answered('3-8', -5).type('²').text, '(−5)²');
+    });
+
+    test('une fonction ou une racine démarre un nouveau calcul', () {
+      expect(answered('5+3', 8).type('√9').text, '√9');
+      expect(answered('5+3', 8).type('s').text, 'sin()');
+    });
+
+    test('effacer rend l’expression, telle qu’elle était', () {
+      final before = type('5+3');
+      final after = before.answer(Decimal.fromInt(8));
+      expect(after.erase(), same(before));
+      expect(after.type('*').erase(), same(after));
+    });
+
+    test('déplacer le curseur rouvre l’expression', () {
+      final entry = answered('5+3', 8).moveCaret(1);
+      expect(entry.isAnswered, isFalse);
+      expect(entry.type('0').text, '50 + 3');
+    });
+
+    test('coller démarre un nouveau calcul', () {
+      expect(answered('5+3', 8).insertAll(readText('7')!).text, '7');
+    });
+  });
+
+  test('sait si un opérande est attendu au curseur', () {
+    expect(const Entry.empty().awaitsOperand, isTrue);
+    expect(type('5+').awaitsOperand, isTrue);
+    expect(type('5+(').awaitsOperand, isTrue);
+    expect(type('5').awaitsOperand, isFalse);
+    expect(type('5+3').answer(Decimal.one).awaitsOperand, isFalse);
+  });
+}

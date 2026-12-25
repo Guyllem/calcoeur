@@ -1,0 +1,221 @@
+import 'decimal.dart';
+import 'token.dart';
+
+/// La saisie en cours : des éléments, un curseur, et un résultat après « = ».
+///
+/// Elle est immuable. Chaque appui crée un état relié au précédent, que [erase]
+/// rend tel quel : un effacement annule donc exactement un appui.
+final class Entry {
+  const Entry.empty() : this._(const [], 0);
+
+  const Entry._(this.tokens, this.caret, {this.result, this._previous});
+
+  final List<Token> tokens;
+
+  /// La place du curseur : entre `tokens[caret - 1]` et `tokens[caret]`.
+  final int caret;
+
+  /// Le résultat affiché, ou `null` tant que l'expression est en cours.
+  final Decimal? result;
+
+  final Entry? _previous;
+
+  bool get isEmpty => tokens.isEmpty;
+
+  bool get isAnswered => result != null;
+
+  /// Vrai si la suite logique est un nombre : au début ou après un opérateur.
+  bool get awaitsOperand => !isAnswered && !(_before?.endsOperand ?? false);
+
+  Token? get _before => caret == 0 ? null : tokens[caret - 1];
+
+  /// Ajoute un élément au curseur, ou rend le même état s'il n'a rien à y faire.
+  ///
+  /// Après un résultat, un opérateur repart de ce résultat et tout le reste
+  /// commence un nouveau calcul.
+  Entry insert(Token token) {
+    final answer = result;
+    if (answer == null) return _insert(token);
+
+    final continues =
+        token is Postfix || token is Operator && token != Operator.nthRoot;
+    if (!continues) return const Entry.empty()._insert(token);
+
+    final next = Entry._([ValueToken(answer)], 1)._insert(token);
+    return Entry._(next.tokens, next.caret, previous: this);
+  }
+
+  /// Annule le dernier appui ou, si le curseur a été déplacé depuis, retire
+  /// l'élément à sa gauche.
+  Entry erase() {
+    if (_previous case final previous?) return previous;
+    if (caret == 0) return this;
+    final (kept, position) = _tidy([
+      ...tokens.take(caret - 1),
+      ...tokens.skip(caret),
+    ], caret - 1);
+    return Entry._(kept, position);
+  }
+
+  /// Déplace le curseur, ce qui rouvre une expression déjà calculée.
+  Entry moveCaret(int position) {
+    final target = position.clamp(0, tokens.length);
+    if (target == caret && !isAnswered) return this;
+    return Entry._(tokens, target);
+  }
+
+  /// Insère d'un coup plusieurs éléments, collés ou repris de l'historique.
+  Entry insertAll(List<Token> added) {
+    if (isAnswered) return const Entry.empty().insertAll(added);
+    final (kept, position) = _tidy([
+      ...tokens.take(caret),
+      ...added,
+      ...tokens.skip(caret),
+    ], caret + added.length);
+    return Entry._(kept, position);
+  }
+
+  /// Affiche [value] comme résultat de l'expression.
+  Entry answer(Decimal value) =>
+      Entry._(tokens, tokens.length, result: value, previous: this);
+
+  Entry _insert(Token token) {
+    final followsOperand = _before?.endsOperand ?? false;
+    switch (token) {
+      case Punctuation.comma:
+        return _acceptsComma ? _put([token]) : this;
+      case Punctuation.exponent:
+        return _putExponent();
+      case Punctuation.close:
+        return followsOperand && _hasOpenParenthesis ? _put([token]) : this;
+      case Postfix():
+        final repeatsPercent = token == Postfix.percent && token == _before;
+        return followsOperand && !repeatsPercent ? _put([token]) : this;
+      case Operator.minus when !followsOperand:
+        if (_before == Operator.minus) return this;
+        return _acceptsSign ? _put([token]) : _replaceOperator(token);
+      case Operator() when token != Operator.nthRoot && !followsOperand:
+        return _replaceOperator(token);
+      default:
+        return _put([token]);
+    }
+  }
+
+  /// Vrai si un signe moins peut précéder l'opérande attendu au curseur.
+  bool get _acceptsSign => switch (_before) {
+    Operator.plus || Operator.combinations || Operator.permutations => false,
+    _ => true,
+  };
+
+  bool get _hasOpenParenthesis {
+    var depth = 0;
+    for (final token in tokens.take(caret)) {
+      if (token == Punctuation.open || token is MathFunction) depth++;
+      if (token == Punctuation.close) depth--;
+    }
+    return depth > 0;
+  }
+
+  bool get _acceptsComma {
+    final (before, after) = _number;
+    return !before.contains(Punctuation.comma) &&
+        !before.contains(Punctuation.exponent) &&
+        !after
+            .takeWhile((token) => token != Punctuation.exponent)
+            .contains(Punctuation.comma);
+  }
+
+  /// Place « ×10 puissance », devant lequel un 1 est ajouté s'il manque.
+  Entry _putExponent() {
+    final (before, after) = _number;
+    if (before.contains(Punctuation.exponent) ||
+        after.contains(Punctuation.exponent) ||
+        after.contains(Punctuation.comma)) {
+      return this;
+    }
+    return _put([
+      if (!before.any((token) => token is DigitToken)) const DigitToken(1),
+      Punctuation.exponent,
+    ]);
+  }
+
+  /// Le nombre où se trouve le curseur : ce qui est avant, ce qui est après.
+  (List<Token>, List<Token>) get _number {
+    bool belongs(int index) {
+      final token = tokens[index];
+      return token is DigitToken ||
+          token == Punctuation.comma ||
+          token == Punctuation.exponent ||
+          token == Operator.minus &&
+              index > 0 &&
+              tokens[index - 1] == Punctuation.exponent;
+    }
+
+    var start = caret;
+    while (start > 0 && belongs(start - 1)) {
+      start--;
+    }
+    var end = caret;
+    while (end < tokens.length && belongs(end)) {
+      end++;
+    }
+    return (tokens.sublist(start, caret), tokens.sublist(caret, end));
+  }
+
+  /// Change d'avis : [operator] prend la place des opérateurs déjà saisis.
+  Entry _replaceOperator(Token operator) {
+    var start = caret;
+    while (start > 0 && tokens[start - 1] is Operator) {
+      start--;
+    }
+    if (start == caret || start == 0 || !tokens[start - 1].endsOperand) {
+      return this;
+    }
+    return _put([operator], replacing: caret - start);
+  }
+
+  Entry _put(List<Token> added, {int replacing = 0}) {
+    final start = caret - replacing;
+    final (next, position) = _tidy([
+      ...tokens.take(start),
+      ...added,
+      ...tokens.skip(caret),
+    ], start + added.length);
+    return _sameAs(next) ? this : Entry._(next, position, previous: this);
+  }
+
+  bool _sameAs(List<Token> other) {
+    if (other.length != tokens.length) return false;
+    for (var i = 0; i < tokens.length; i++) {
+      if (other[i] != tokens[i]) return false;
+    }
+    return true;
+  }
+
+  /// Retire les zéros inutiles (« 007 ») et les parenthèses fermantes de trop.
+  static (List<Token>, int) _tidy(List<Token> source, int caret) {
+    final kept = <Token>[];
+    var position = caret;
+    var depth = 0;
+    for (final (index, token) in source.indexed) {
+      final last = kept.lastOrNull;
+      final next = source.elementAtOrNull(index + 1);
+      final isUseless = switch (token) {
+        DigitToken(digit: 0) =>
+          last is! DigitToken &&
+              last != Punctuation.comma &&
+              next is DigitToken,
+        Punctuation.close => depth == 0,
+        _ => false,
+      };
+      if (isUseless) {
+        if (index < caret) position--;
+        continue;
+      }
+      if (token == Punctuation.open || token is MathFunction) depth++;
+      if (token == Punctuation.close) depth--;
+      kept.add(token);
+    }
+    return (List.unmodifiable(kept), position);
+  }
+}
