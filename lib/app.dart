@@ -7,6 +7,7 @@ import 'core/theme/velvet.dart';
 import 'features/calculator/data/calculator_storage.dart';
 import 'features/calculator/presentation/calculator_controller.dart';
 import 'features/calculator/presentation/calculator_screen.dart';
+import 'features/calculator/presentation/restorable_tokens.dart';
 import 'features/calculator/presentation/widgets/history_sheet.dart';
 import 'features/surprises/data/surprise_repository.dart';
 import 'features/surprises/presentation/secret_note.dart';
@@ -24,6 +25,7 @@ class CalcoeurApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
+    restorationScopeId: 'app',
     color: Velvet.night,
     supportedLocales: const [FrenchLocalizations.locale],
     localizationsDelegates: FrenchLocalizations.delegates,
@@ -55,13 +57,24 @@ class _Home extends StatefulWidget {
   State<_Home> createState() => _HomeState();
 }
 
-class _HomeState extends State<_Home> {
+class _HomeState extends State<_Home> with RestorationMixin {
   late final _calculator = CalculatorController(widget.storage);
   late final _surprises = SurpriseController(widget.surprises);
+  final _typed = RestorableTokens();
+
+  @override
+  String get restorationId => 'calculatrice';
+
+  @override
+  void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
+    registerForRestoration(_typed, 'saisie');
+    _calculator.resume(_typed.value);
+  }
 
   @override
   void initState() {
     super.initState();
+    _calculator.addListener(() => _typed.value = _calculator.entry.tokens);
     unawaited(_calculator.restore());
     // Les contenus personnels attendent que la calculatrice soit à l'écran.
     WidgetsBinding.instance.addPostFrameCallback(
@@ -71,6 +84,7 @@ class _HomeState extends State<_Home> {
 
   @override
   void dispose() {
+    _typed.dispose();
     _calculator.dispose();
     super.dispose();
   }

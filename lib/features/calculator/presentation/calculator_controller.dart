@@ -92,6 +92,11 @@ class CalculatorController extends ChangeNotifier {
     _show(_entry);
   }
 
+  /// Reprend la saisie laissée en cours.
+  void resume(List<Token> tokens) {
+    if (tokens.isNotEmpty) _show(const Entry.empty().insertAll(tokens));
+  }
+
   void press(Token token) => _edit(_entry.insert(token));
 
   void erase() => _edit(_entry.erase());

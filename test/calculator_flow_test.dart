@@ -585,6 +585,23 @@ void main() {
     expect(rebuilt, isNot(contains(ScientificPanel)));
   });
 
+  testWidgets('la saisie survit si Android ferme l’app en arrière-plan', (
+    tester,
+  ) async {
+    final app = AppRobot(tester);
+    await app.open();
+    await app.type('2+3=*7');
+    expect(app.display, ('5 fois 7', 'aperçu : 35'));
+    await tester.restartAndRestore();
+    await app.settle();
+    expect(app.display, ('5 fois 7', 'aperçu : 35'));
+
+    await app.press('Tout effacer');
+    await tester.restartAndRestore();
+    await app.settle();
+    expect(app.display.$1, 'Rien de saisi');
+  });
+
   testWidgets('sans animations, tout se place d’un coup', (tester) async {
     final app = AppRobot(tester);
     await app.open(isStill: true);
