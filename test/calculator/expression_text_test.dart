@@ -23,6 +23,9 @@ void main() {
       '1.234.567': '1234567',
       '1’234.5': '1234,5',
       '12,50 €': '12,50',
+      '12€50': '12,50',
+      '3 × 1€99': '3 × 1,99',
+      '3€ + 2€50': '3 + 2,50',
       r'$3.99': '3,99',
       ' 2+2 ': '2 + 2',
       '2 + 3 = 5': '2 + 3',
@@ -30,6 +33,7 @@ void main() {
       '3x4': '3 × 4',
       '6:2': '6 ÷ 2',
       '5 - 3': '5 − 3',
+      '5\u20113': '5 − 3',
       '-5': '−5',
       '2 * -3': '2 × −3',
       '2**3': '2^3',
@@ -43,6 +47,11 @@ void main() {
       'e': 'e',
       'exp(2)': 'e^(2)',
       '3²': '3²',
+      '3³': '3^3',
+      '6,022×10²³': '6,022 × 10^23',
+      '10⁻¹²': '10^−12',
+      '10⁹': '10^9',
+      '4⁻¹': '4⁻¹',
       '5!': '5!',
       '50 %': '50%',
     };
@@ -50,7 +59,18 @@ void main() {
       test('« $text » donne « $expected »', () => expect(tidy(text), expected));
     });
 
-    for (final text in ['', '   ', 'bonjour', '12 34', '1,2.3,4', 'sin 30']) {
+    for (final text in [
+      '',
+      '   ',
+      'bonjour',
+      '12 34',
+      '1250\n300',
+      '12\t500',
+      '2³4',
+      '5€100',
+      '1,2.3,4',
+      'sin 30',
+    ]) {
       test('« $text » est refusé', () => expect(readText(text), isNull));
     }
   });
@@ -75,6 +95,14 @@ void main() {
     test('les parenthèses ouvertes sont refermées', () {
       expect(tidy('2×(3+4'), '2 × (3 + 4)');
       expect(tidy('sin(90'), 'sin(90)');
+    });
+
+    test('deux exposants à la suite ne se confondent pas avec un seul', () {
+      const five = DigitToken(5);
+      String write(List<Token> tokens) => writeText(parseExpression(tokens));
+      expect(write([five, Postfix.square, Postfix.square]), '(5²)²');
+      expect(write([five, Postfix.square, Postfix.inverse]), '(5²)⁻¹');
+      expect(write([five, Postfix.factorial, Postfix.square]), '5!²');
     });
 
     test('une multiplication implicite reste lisible devant un nombre', () {

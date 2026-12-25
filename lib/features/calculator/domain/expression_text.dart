@@ -59,6 +59,9 @@ String _write(Node node) => switch (node) {
     '${_write(base)}^${_write(exponent)}',
   ExponentialNode(:final prefix, :final exponent) =>
     '${prefix == Prefix.powerOfTen ? '10' : 'e'}^${_write(exponent)}',
+  PostfixNode(:final postfix, operand: final PostfixNode operand)
+      when _isRaised(postfix) && _isRaised(operand.postfix) =>
+    '(${_write(operand)})${_postfixes[postfix]}',
   PostfixNode(:final postfix, :final operand) =>
     '${_write(operand)}${_postfixes[postfix]}',
   RootNode(:final index?, :final radicand) =>
@@ -69,6 +72,11 @@ String _write(Node node) => switch (node) {
     '${_functions[function]}(${_write(argument)})',
   GroupNode(:final content) => '(${_write(content)})',
 };
+
+/// Vrai pour un élément écrit en exposant. Deux à la suite, « 5²² », se liraient
+/// comme un seul.
+bool _isRaised(Postfix postfix) =>
+    postfix == Postfix.square || postfix == Postfix.inverse;
 
 /// Les écritures reconnues au collage. Les plus longues sont essayées d'abord.
 final List<(String, List<Token>)> _spellings = [
@@ -92,9 +100,6 @@ final List<(String, List<Token>)> _spellings = [
   ('pi', [Constant.pi]),
   ('π', [Constant.pi]),
   ('e', [Constant.e]),
-  ('⁻¹', [Postfix.inverse]),
-  ('²', [Postfix.square]),
-  ('³', [Operator.power, const DigitToken(3)]),
   ('!', [Postfix.factorial]),
   ('%', [Postfix.percent]),
   ('c', [Operator.combinations]),
@@ -102,17 +107,25 @@ final List<(String, List<Token>)> _spellings = [
   for (final symbol in ['**', '^']) (symbol, [Operator.power]),
   for (final symbol in ['×', '*', '·', '⋅', 'x']) (symbol, [Operator.times]),
   for (final symbol in ['÷', '/', '∕', ':']) (symbol, [Operator.divide]),
-  for (final symbol in ['−', '-', '–']) (symbol, [Operator.minus]),
+  for (final symbol in ['−', '-', '–', '\u2011']) (symbol, [Operator.minus]),
   ('+', [Operator.plus]),
   for (final symbol in ['(', '[']) (symbol, [Punctuation.open]),
   for (final symbol in [')', ']']) (symbol, [Punctuation.close]),
 ]..sort((a, b) => b.$1.length.compareTo(a.$1.length));
 
-final _ignored = RegExp(r'[€$£]');
+/// Un symbole monétaire en guise de virgule : « 12€50 ».
+final _currencyComma = RegExp(r'(?<=\d)[€$£](?=\d{2}(?!\d))');
+final _currency = RegExp(r'(?<!\d)[€$£]|[€$£](?!\d)');
 final _space = RegExp(r'\s');
-final _numberRun = RegExp(r"[\d.,'’\s]*\d[\d.,'’\s]*");
-final _groupSpace = RegExp(r"(?<=\d)['’\s](?=\d{3}(?!\d))");
+final _numberRun = RegExp('[\\d.,$_groupSigns]*\\d[\\d.,$_groupSigns]*');
+final _groupSign = RegExp('(?<=\\d)[$_groupSigns](?=\\d{3}(?!\\d))');
 final _exponent = RegExp(r'e([+\-−]?)(\d+)');
+final _superscript = RegExp('(⁻?)([$_raisedDigits]+)');
+
+/// Ce qui sépare les milliers : apostrophes et espaces, jamais un saut de ligne
+/// ni une tabulation, qui séparent deux nombres.
+const _groupSigns = "'’ \u00a0\u2009\u202f";
+const _raisedDigits = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 
 /// Lit un calcul écrit à la main ou copié d'une autre application.
 ///
@@ -121,7 +134,8 @@ final _exponent = RegExp(r'e([+\-−]?)(\d+)');
 List<Token>? readText(String text) {
   final source = text
       .toLowerCase()
-      .replaceAll(_ignored, '')
+      .replaceAll(_currencyComma, ',')
+      .replaceAll(_currency, '')
       .split('=')
       .map((part) => part.trim())
       .firstWhere((part) => part.isNotEmpty, orElse: () => '');
@@ -134,7 +148,10 @@ List<Token>? readText(String text) {
     }
     if (_numberRun.matchAsPrefix(source, index) case final run?) {
       final number = _readNumber(run[0]!.trim());
-      if (number == null) return null;
+      final followsNumber =
+          tokens.lastOrNull is DigitToken ||
+          tokens.lastOrNull == Punctuation.comma;
+      if (number == null || followsNumber) return null;
       tokens.addAll(number);
       index = run.end;
       if (_exponent.matchAsPrefix(source, index) case final exponent?) {
@@ -145,6 +162,11 @@ List<Token>? readText(String text) {
         ]);
         index = exponent.end;
       }
+      continue;
+    }
+    if (_superscript.matchAsPrefix(source, index) case final raised?) {
+      tokens.addAll(_readSuperscript(raised));
+      index = raised.end;
       continue;
     }
     final spelling = _spellings
@@ -161,12 +183,24 @@ List<Token>? readText(String text) {
   return isCalculation ? tokens : null;
 }
 
+/// Lit d'un bloc les chiffres en exposant : « 10²³ » est 10 puissance 23.
+List<Token> _readSuperscript(Match raised) => switch (raised[0]) {
+  '²' => const [Postfix.square],
+  '⁻¹' => const [Postfix.inverse],
+  _ => [
+    Operator.power,
+    if (raised[1]!.isNotEmpty) Operator.minus,
+    for (final digit in raised[2]!.split(''))
+      DigitToken(_raisedDigits.indexOf(digit)),
+  ],
+};
+
 /// Lit un nombre, en devinant quel signe sépare les décimales.
 ///
 /// Un signe unique est une décimale. S'il y en a plusieurs, le dernier d'une
 /// autre sorte est la décimale et les autres séparent les milliers.
 List<Token>? _readNumber(String text) {
-  final number = text.replaceAll(_groupSpace, '');
+  final number = text.replaceAll(_groupSign, '');
   final separators = number.replaceAll(RegExp(r'\d'), '');
   if (separators.isEmpty) return _digits(number);
 
