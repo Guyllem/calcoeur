@@ -1,10 +1,41 @@
 {
   "enabled": true,
   "steps": [
-    { "id": "start", "question": "Prêt·e ?",
-      "options": [ { "label": "Oui", "next": "end" }, { "label": "Non", "next": "sure" } ] },
-    { "id": "sure", "question": "Sûr·e ?",
-      "options": [ { "label": "Oui", "next": "end" } ] },
-    { "id": "end", "text": "C'est parti !", "autoCloseSeconds": 5 }
+    {
+      "id": "depart",
+      "question": "On partage le dernier biscuit ?",
+      "options": [
+        { "label": "Évidemment 🍪", "next": "fin" },
+        { "label": "Non, il est à moi", "next": "insiste" }
+      ]
+    },
+    {
+      "id": "insiste",
+      "question": "Même si je te regarde très, très fort ? 👀",
+      "options": [
+        { "label": "Bon, d’accord", "next": "fin" },
+        { "label": "Même pas peur", "next": "insiste-encore" }
+      ]
+    },
+    {
+      "id": "insiste-encore",
+      "question": "Et si je fais semblant de pleurer ?",
+      "options": [
+        { "label": "C’est bon, tu as gagné", "next": "fin" },
+        { "label": "Pleure toujours", "next": "dernier-mot" }
+      ]
+    },
+    {
+      "id": "dernier-mot",
+      "question": "Trop tard, j’ai déjà croqué dedans. 😇",
+      "options": [
+        { "label": "Je le savais…", "next": "fin" }
+      ]
+    },
+    {
+      "id": "fin",
+      "text": "Moitié pour toi, moitié pour moi. Voilà une fraction réussie ! 💜",
+      "autoCloseSeconds": 5
+    }
   ]
 }
