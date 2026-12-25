@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../core/numbers/calc_error.dart';
+import '../../../core/numbers/decimal.dart';
 import '../data/calculator_storage.dart';
 import '../domain/angle_unit.dart';
-import '../domain/calc_error.dart';
 import '../domain/calculation.dart';
-import '../domain/decimal.dart';
 import '../domain/entry.dart';
 import '../domain/evaluator.dart';
 import '../domain/expression_parser.dart';

@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../domain/decimal.dart';
+import '../../../core/numbers/decimal.dart';
 import '../domain/entry.dart';
 import '../domain/token.dart';
 

@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import '../../../core/widgets/heart.dart';
 import '../../../core/widgets/touch_shield.dart';
 import '../domain/surprise.dart';
+import 'heart.dart';
 import 'surprise_controller.dart';
 import 'surprise_scene.dart';
 

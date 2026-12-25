@@ -49,8 +49,7 @@ class MathLinePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final isFaded = placement.opacity < 1;
     if (isFaded) {
-      final color = const Color(0xFFFFFFFF)
-          .withValues(alpha: placement.opacity);
+      final color = Velvet.night.withValues(alpha: placement.opacity);
       canvas.saveLayer(Offset.zero & size, Paint()..color = color);
     }
     canvas

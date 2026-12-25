@@ -1,6 +1,6 @@
+import '../../../core/numbers/calc_error.dart';
+import '../../../core/numbers/decimal.dart';
 import 'angle_unit.dart';
-import 'calc_error.dart';
-import 'decimal.dart';
 import 'decimal_functions.dart' as math;
 import 'node.dart';
 import 'token.dart';

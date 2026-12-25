@@ -1,4 +1,4 @@
-import 'package:calcoeur/features/calculator/domain/decimal.dart';
+import 'package:calcoeur/core/numbers/decimal.dart';
 import 'package:calcoeur/features/calculator/domain/entry.dart';
 import 'package:calcoeur/features/calculator/domain/expression_parser.dart';
 import 'package:calcoeur/features/calculator/domain/expression_text.dart';

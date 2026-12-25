@@ -1,4 +1,4 @@
-import 'decimal.dart';
+import '../../../core/numbers/decimal.dart';
 
 /// L'écriture d'un nombre pour l'affichage.
 ///

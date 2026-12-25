@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../../../../core/numbers/calc_error.dart';
 import '../../../../core/theme/velvet.dart';
-import '../../domain/calc_error.dart';
 
 /// Ce que dit l'affichage pour chaque erreur.
 extension CalcErrorMessage on CalcError {

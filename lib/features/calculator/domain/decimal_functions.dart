@@ -1,6 +1,6 @@
+import '../../../core/numbers/calc_error.dart';
+import '../../../core/numbers/decimal.dart';
 import 'angle_unit.dart';
-import 'calc_error.dart';
-import 'decimal.dart';
 import 'decimal_series.dart';
 
 /// Décimales gardées pour ramener un angle dans le premier huitième de tour.

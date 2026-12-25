@@ -2,7 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-/// Les rares textes que Flutter ajoute de lui-même, en français.
+/// Les deux textes que Flutter ajoute de lui-même dans l'app, en français.
 ///
 /// Déclarer le français compte surtout pour TalkBack, qui choisit sa voix selon
 /// la langue de l'app.
@@ -16,25 +16,7 @@ final class FrenchLocalizations extends DefaultMaterialLocalizations {
   ];
 
   @override
-  String get backButtonTooltip => 'Retour';
-
-  @override
-  String get bottomSheetLabel => 'Fenêtre';
-
-  @override
-  String get closeButtonTooltip => 'Fermer';
-
-  @override
   String get dialogLabel => 'Fenêtre';
-
-  @override
-  String get modalBarrierDismissLabel => 'Fermer';
-
-  @override
-  String get moreButtonTooltip => 'Plus';
-
-  @override
-  String get scrimLabel => 'Fermer';
 
   @override
   String scrimOnTapHint(String modalRouteContentName) => 'Fermer';

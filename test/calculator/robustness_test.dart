@@ -1,7 +1,7 @@
 import 'dart:math';
 
+import 'package:calcoeur/core/numbers/decimal.dart';
 import 'package:calcoeur/features/calculator/domain/angle_unit.dart';
-import 'package:calcoeur/features/calculator/domain/decimal.dart';
 import 'package:calcoeur/features/calculator/domain/entry.dart';
 import 'package:calcoeur/features/calculator/domain/evaluator.dart';
 import 'package:calcoeur/features/calculator/domain/expression_parser.dart';

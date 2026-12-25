@@ -1,10 +1,10 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/numbers/calc_error.dart';
+import '../../../core/numbers/decimal.dart';
 import '../../../core/storage/device_storage.dart';
 import '../domain/angle_unit.dart';
-import '../domain/calc_error.dart';
 import '../domain/calculation.dart';
-import '../domain/decimal.dart';
 
 /// Ce que la calculatrice retrouve au lancement.
 typedef SavedCalculator = ({

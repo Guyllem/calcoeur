@@ -1,8 +1,8 @@
 import 'dart:convert';
 
+import '../../../core/numbers/calc_error.dart';
+import '../../../core/numbers/decimal.dart';
 import 'angle_unit.dart';
-import 'calc_error.dart';
-import 'decimal.dart';
 import 'expression_parser.dart';
 import 'node.dart';
 import 'token.dart';

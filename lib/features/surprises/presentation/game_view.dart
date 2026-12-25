@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import '../../../core/theme/velvet.dart';
-import '../../../core/widgets/heart.dart';
 import '../../../core/widgets/touch_shield.dart';
 import '../../../core/widgets/velvet_key.dart';
 import '../domain/game.dart';
+import 'heart.dart';
 import 'message_view.dart';
 import 'whole_words_text.dart';
 

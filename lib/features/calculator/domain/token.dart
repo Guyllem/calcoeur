@@ -1,4 +1,4 @@
-import 'decimal.dart';
+import '../../../core/numbers/decimal.dart';
 
 /// Un élément d'expression : ce qu'ajoute un appui sur une touche.
 sealed class Token {

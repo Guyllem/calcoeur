@@ -1,4 +1,4 @@
-import 'decimal.dart';
+import '../../../core/numbers/decimal.dart';
 import 'token.dart';
 
 /// L'arbre d'une expression. Il sert au calcul comme à la mise en page.

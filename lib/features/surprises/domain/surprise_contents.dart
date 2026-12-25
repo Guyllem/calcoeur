@@ -1,4 +1,4 @@
-import '../../calculator/domain/decimal.dart';
+import '../../../core/numbers/decimal.dart';
 import 'game.dart';
 import 'surprise.dart';
 

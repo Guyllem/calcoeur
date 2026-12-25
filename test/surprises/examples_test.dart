@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:calcoeur/features/calculator/domain/decimal.dart';
+import 'package:calcoeur/core/numbers/decimal.dart';
 import 'package:calcoeur/features/surprises/domain/game.dart';
 import 'package:calcoeur/features/surprises/domain/surprise.dart';
 import 'package:calcoeur/features/surprises/domain/surprise_contents.dart';

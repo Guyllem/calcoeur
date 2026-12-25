@@ -3,7 +3,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/widgets.dart';
 
 import '../../../core/theme/velvet.dart';
-import '../../../core/widgets/heart.dart';
+import 'heart.dart';
 
 /// Découvre [child] à travers un cœur.
 ///

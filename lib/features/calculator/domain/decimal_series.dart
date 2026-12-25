@@ -6,8 +6,8 @@ library;
 
 import 'dart:math' as math;
 
-import 'calc_error.dart';
-import 'decimal.dart';
+import '../../../core/numbers/calc_error.dart';
+import '../../../core/numbers/decimal.dart';
 
 const int _guard = 120;
 final BigInt _unit = BigInt.from(10).pow(_guard);

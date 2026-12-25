@@ -1,4 +1,4 @@
-import 'decimal.dart';
+import '../../../core/numbers/decimal.dart';
 import 'token.dart';
 
 /// La saisie en cours : des éléments, un curseur, et un résultat après « = ».

@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/theme/velvet.dart';
-import '../../../core/widgets/edge_drag_area.dart';
 import 'calculator_controller.dart';
 import 'widgets/calculator_display.dart';
 import 'widgets/calculator_top_bar.dart';
+import 'widgets/edge_drag_area.dart';
 import 'widgets/keypad.dart';
 import 'widgets/scientific_panel.dart';
 
@@ -65,9 +65,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   @override
   Widget build(BuildContext context) => AnnotatedRegion(
     value: const SystemUiOverlayStyle(
-      statusBarColor: Color(0x00000000),
+      statusBarColor: Velvet.clear,
       statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: Color(0x00000000),
+      systemNavigationBarColor: Velvet.clear,
       systemNavigationBarIconBrightness: Brightness.light,
       systemNavigationBarContrastEnforced: false,
     ),

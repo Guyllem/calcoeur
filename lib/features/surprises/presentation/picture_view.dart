@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../../core/theme/velvet.dart';
 import '../domain/surprise.dart';
 
 /// Une photo ou un gif, toujours entier. Une photo est décodée à la taille
@@ -65,7 +66,7 @@ class _PictureViewState extends State<PictureView> {
                       borderRadius: _radius,
                       boxShadow: [
                         BoxShadow(
-                          color: Color(0x73100810),
+                          color: Velvet.shade,
                           offset: Offset(0, 18),
                           blurRadius: 40,
                         ),

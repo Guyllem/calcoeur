@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import '../../calculator/domain/decimal.dart';
+import '../../../core/numbers/decimal.dart';
 import '../data/surprise_repository.dart';
 import '../domain/surprise.dart';
 import '../domain/surprise_contents.dart';

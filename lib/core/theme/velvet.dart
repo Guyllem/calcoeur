@@ -30,6 +30,9 @@ abstract final class Velvet {
   static const wine = Color(0xFF4A2737);
   static const wineEdge = Color(0xFF22121D);
 
+  /// L'ombre portée d'une photo.
+  static const shade = Color(0x73100810);
+
   /// Les réponses du mini-jeu.
   static const mauve = Color(0xFF6A4052);
 
@@ -47,6 +50,9 @@ abstract final class Velvet {
 
   /// Les erreurs.
   static const peach = Color(0xFFEDAD90);
+
+  /// Les barres du système, qui laissent voir le fond.
+  static const clear = Color(0x00000000);
 
   static const fontFamily = 'Nunito';
 

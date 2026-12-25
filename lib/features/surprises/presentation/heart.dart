@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../theme/velvet.dart';
+import '../../../core/theme/velvet.dart';
 
 /// Le cœur de l'app, tracé à la main. C'est la même forme que l'icône.
 abstract final class Heart {

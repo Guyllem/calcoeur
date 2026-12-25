@@ -1,5 +1,5 @@
-import 'package:calcoeur/features/calculator/domain/calc_error.dart';
-import 'package:calcoeur/features/calculator/domain/decimal.dart';
+import 'package:calcoeur/core/numbers/calc_error.dart';
+import 'package:calcoeur/core/numbers/decimal.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Decimal d(String source) => Decimal.tryParse(source)!;

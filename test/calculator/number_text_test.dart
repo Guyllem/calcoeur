@@ -1,4 +1,4 @@
-import 'package:calcoeur/features/calculator/domain/decimal.dart';
+import 'package:calcoeur/core/numbers/decimal.dart';
 import 'package:calcoeur/features/calculator/domain/number_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 

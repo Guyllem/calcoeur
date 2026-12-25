@@ -1,5 +1,5 @@
-import '../../calculator/domain/calc_error.dart';
-import '../../calculator/domain/decimal.dart';
+import '../../../core/numbers/calc_error.dart';
+import '../../../core/numbers/decimal.dart';
 import 'game.dart';
 import 'json_fields.dart';
 import 'personalization_paths.dart';

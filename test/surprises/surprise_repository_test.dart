@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:calcoeur/features/calculator/domain/decimal.dart';
+import 'package:calcoeur/core/numbers/decimal.dart';
 import 'package:calcoeur/features/surprises/data/surprise_repository.dart';
 import 'package:calcoeur/features/surprises/domain/surprise.dart';
 import 'package:flutter/services.dart';
