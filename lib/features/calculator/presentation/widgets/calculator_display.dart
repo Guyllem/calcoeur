@@ -226,24 +226,33 @@ class _CalculatorDisplayState extends State<CalculatorDisplay>
   }
 
   @override
-  Widget build(BuildContext context) => DisplaySemantics(
-    controller: _controller,
-    onCopy: _copy,
-    onPaste: _paste,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapUp: (details) => _placeCaret(details.localPosition),
-      onLongPressStart: _showMenu,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final metrics = DisplayMetrics(constraints.biggest);
-          return AnimatedBuilder(
-            animation: Listenable.merge([_answer, _resize, _shake]),
-            builder: (context, _) => _lines(metrics),
-          );
-        },
-      ),
-    ),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final metrics = DisplayMetrics(constraints.biggest);
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          ExcludeSemantics(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapUp: (details) => _placeCaret(details.localPosition),
+              onLongPressStart: _showMenu,
+              child: AnimatedBuilder(
+                animation: Listenable.merge([_answer, _resize, _shake]),
+                builder: (context, _) => _lines(metrics),
+              ),
+            ),
+          ),
+          DisplaySemantics(
+            controller: _controller,
+            metrics: metrics,
+            notice: _notice,
+            onCopy: _copy,
+            onPaste: _paste,
+          ),
+        ],
+      );
+    },
   );
 
   Widget _lines(DisplayMetrics metrics) {
@@ -277,7 +286,8 @@ class _CalculatorDisplayState extends State<CalculatorDisplay>
         ),
         const _EdgeFade(alignment: Alignment.centerLeft),
         const _EdgeFade(alignment: Alignment.centerRight),
-        if (_number case final number?)
+        if (_number case final number?
+            when message == null || _entry.isAnswered)
           Positioned.fill(
             left: edge,
             right: edge,

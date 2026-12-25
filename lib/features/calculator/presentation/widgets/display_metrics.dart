@@ -8,9 +8,20 @@ import '../math/math_line.dart';
 /// La place des trois lignes de l'affichage, selon la taille disponible.
 @immutable
 final class DisplayMetrics {
-  DisplayMetrics(this.size)
-    : _main = (size.height * 0.24).clamp(32.0, 56.0),
-      _small = (size.height * 0.11).clamp(18.0, 26.0);
+  factory DisplayMetrics(Size size) {
+    final main = (size.height * 0.24).clamp(32.0, 56.0);
+    final small = (size.height * 0.11).clamp(18.0, 26.0);
+    final needed = _mainRows * main + _smallRows * small;
+    final fit = math.min(1.0, size.height / needed);
+    return DisplayMetrics._(size, main * fit, small * fit);
+  }
+
+  const DisplayMetrics._(this.size, this._main, this._small);
+
+  /// La hauteur des trois lignes : autant de fois le corps principal, plus
+  /// autant de fois le petit. Sur un écran très court, tout rapetisse ensemble.
+  static const _mainRows = 1.38;
+  static const _smallRows = 2.7;
 
   /// La marge de chaque côté des lignes.
   static const margin = 24.0;
@@ -43,7 +54,7 @@ final class DisplayMetrics {
 
   /// L'expression, une fois résolue.
   LinePlacement solved(MathLayout layout) => LinePlacement(
-    scale: _scaleOf(_small),
+    scale: math.min(_scaleOf(_small), _solvedBaseline / layout.ascent),
     baseline: _solvedBaseline,
     opacity: _faded,
   );
@@ -60,6 +71,11 @@ final class DisplayMetrics {
     scale: math.min(_scaleOf(_main), _width / layout.width),
     baseline: _mainBaseline,
   );
+
+  /// La hauteur où commence le nombre : le résultat en direct sous la saisie, ou
+  /// le résultat sous l'expression résolue.
+  double numberTop({required bool isAnswered}) =>
+      (isAnswered ? _solvedBaseline : _mainBaseline) + 0.3 * _small;
 
   /// L'abscisse à l'écran du point [x] de [layout], aligné à droite, quand la
   /// ligne a défilé de [scrolled].

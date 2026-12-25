@@ -3,9 +3,10 @@ import 'dart:ui' as ui;
 
 import 'package:calcoeur/app.dart';
 import 'package:calcoeur/features/calculator/data/calculator_storage.dart';
-import 'package:calcoeur/features/calculator/presentation/widgets/calculator_display.dart';
+import 'package:calcoeur/features/calculator/presentation/widgets/display_semantics.dart';
 import 'package:calcoeur/features/surprises/data/surprise_repository.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -31,6 +32,9 @@ class AppRobot {
   final WidgetTester tester;
   final preferences = FakePreferences();
 
+  /// Le presse-papiers du téléphone.
+  String? clipboard;
+
   /// Lance l'app sur un écran de [size], avec les contenus donnés.
   Future<void> open({
     List<Object?> messages = const [],
@@ -50,6 +54,13 @@ class AppRobot {
       ..accessibilityFeaturesTestValue = FakeAccessibilityFeatures(
         disableAnimations: isStill,
       );
+    _setPlatform((call) async {
+      if (call.method == 'Clipboard.setData') {
+        clipboard = (call.arguments as Map)['text'] as String;
+      }
+      return call.method == 'Clipboard.getData' ? {'text': clipboard} : null;
+    });
+    addTearDown(() => _setPlatform(null));
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
 
@@ -77,6 +88,12 @@ class AppRobot {
     await tester.pumpAndSettle();
   }
 
+  void _setPlatform(Future<Object?> Function(MethodCall call)? handler) =>
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        handler,
+      );
+
   Finder key(String name) => find.bySemanticsLabel(_keys[name] ?? name);
 
   /// Appuie sur les touches de [keys], une par caractère.
@@ -99,10 +116,24 @@ class AppRobot {
 
   /// Ce que TalkBack lit de l'affichage : l'expression, puis le résultat.
   (String, String) get display {
-    final data = tester
-        .getSemantics(find.byType(CalculatorDisplay))
-        .getSemanticsData();
-    return (data.label, data.value);
+    final [expression, ...rest] = _displayParts;
+    return (expression.label, rest.firstOrNull?.label ?? '');
+  }
+
+  /// Vrai si TalkBack annonce de lui-même le résultat ou le message affiché.
+  bool get isAnnounced => _displayParts.last.flagsCollection.isLiveRegion;
+
+  List<SemanticsData> get _displayParts {
+    final parts = find.descendant(
+      of: find.byType(DisplaySemantics),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is Semantics && widget.container,
+      ),
+    );
+    return [
+      for (var i = 0; i < parts.evaluate().length; i++)
+        tester.getSemantics(parts.at(i)).getSemanticsData(),
+    ];
   }
 
   /// Une image unie de [width] × [height], en PNG.

@@ -2,7 +2,6 @@ import 'package:calcoeur/features/calculator/presentation/math/math_line.dart';
 import 'package:calcoeur/features/calculator/presentation/widgets/calculator_display.dart';
 import 'package:calcoeur/features/calculator/presentation/widgets/keypad.dart';
 import 'package:calcoeur/features/calculator/presentation/widgets/scientific_panel.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -16,7 +15,7 @@ void main() {
     final app = AppRobot(tester);
     await app.open();
     await app.type('12*(3+4)');
-    expect(app.display.$2, 'égale 84');
+    expect(app.display.$2, 'aperçu : 84');
 
     await app.press('Égal');
     await tester.pumpAndSettle();
@@ -34,11 +33,11 @@ void main() {
     await app.togglePanel();
     await app.press('Racine carrée');
     await app.type('16');
-    expect(app.display.$2, 'égale 12');
+    expect(app.display.$2, 'aperçu : 12');
 
     await app.togglePanel();
     expect(find.byType(ScientificPanel), findsNothing);
-    expect(app.display.$2, 'égale 12');
+    expect(app.display.$2, 'aperçu : 12');
   });
 
   testWidgets('« inv » et « hyp » changent les fonctions', (tester) async {
@@ -49,7 +48,7 @@ void main() {
     await tester.pumpAndSettle();
     await app.press('arc sinus');
     await app.type('1)');
-    expect(app.display.$2, 'égale 90');
+    expect(app.display.$2, 'aperçu : 90');
     await app.press('Exponentielle');
     await app.press('Fonctions hyperboliques');
     await tester.pumpAndSettle();
@@ -64,12 +63,12 @@ void main() {
     await app.togglePanel();
     await app.press('sinus');
     await app.type('90');
-    expect(app.display.$2, 'égale 1');
+    expect(app.display.$2, 'aperçu : 1');
 
     await tester.tap(find.text('Deg'));
     await tester.pumpAndSettle();
     expect(find.text('Rad'), findsOneWidget);
-    expect(app.display.$2, isNot('égale 1'));
+    expect(app.display.$2, isNot('aperçu : 1'));
   });
 
   testWidgets('une erreur s’explique et laisse la saisie en place', (
@@ -84,7 +83,7 @@ void main() {
 
     await app.type('4');
     expect(find.text('Division par zéro'), findsNothing);
-    expect(app.display.$2, 'égale 1,25');
+    expect(app.display.$2, 'aperçu : 1,25');
   });
 
   testWidgets('un appui long efface en continu', (tester) async {
@@ -155,7 +154,7 @@ void main() {
     await tester.tapAt(Offset(display.left + 2, line.center.dy));
     await tester.pump(const Duration(milliseconds: 400));
     await app.type('9');
-    expect(app.display.$2, 'égale 114');
+    expect(app.display.$2, 'aperçu : 114');
 
     final caret = tester.getRect(find.byType(BlinkingCaret));
     await tester.timedDragFrom(
@@ -165,7 +164,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 400));
     await app.type('0');
-    expect(app.display.$2, 'égale 321');
+    expect(app.display.$2, 'aperçu : 321');
   });
 
   testWidgets('en fin de ligne, le curseur ne touche pas le dernier chiffre', (
@@ -183,19 +182,6 @@ void main() {
   });
 
   testWidgets('un appui long copie et colle', (tester) async {
-    String? clipboard;
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        switch (call.method) {
-          case 'Clipboard.setData':
-            clipboard = (call.arguments as Map)['text'] as String;
-          case 'Clipboard.getData':
-            return {'text': clipboard};
-        }
-        return null;
-      },
-    );
     final app = AppRobot(tester);
     await app.open();
     await app.type('1234,5*2=');
@@ -204,28 +190,52 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Copier'));
     await tester.pump();
-    expect(clipboard, '2469');
+    expect(app.clipboard, '2469');
     expect(find.text('Copié'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('Copié'), findsNothing);
 
-    clipboard = '1 000.5 + 1';
+    app.clipboard = '1 000.5 + 1';
     await app.press('Tout effacer');
     await tester.longPress(find.byType(CalculatorDisplay));
     await tester.pumpAndSettle();
     expect(find.text('Copier'), findsNothing);
     await tester.tap(find.text('Coller'));
     await tester.pump();
-    expect(app.display.$2, 'égale 1001,5');
+    expect(app.display.$2, 'aperçu : 1001,5');
 
-    clipboard = 'bonjour';
+    app.clipboard = 'bonjour';
     await tester.longPress(find.byType(CalculatorDisplay));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Coller'));
     await tester.pump();
-    expect(find.text('Ce texte n’est pas un calcul'), findsOneWidget);
-    expect(app.display.$2, 'égale 1001,5');
+    expect(app.display.$2, 'Ce texte n’est pas un calcul');
     await tester.pump(const Duration(seconds: 2));
+    expect(app.display.$2, 'aperçu : 1001,5');
+  });
+
+  testWidgets('un message bref prend la place du résultat en direct', (
+    tester,
+  ) async {
+    int lines() => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .where((paint) => paint.painter is MathLinePainter)
+        .length;
+
+    final app = AppRobot(tester);
+    await app.open();
+    await app.type('120+3');
+    expect(lines(), 2);
+
+    await tester.longPress(find.byType(CalculatorDisplay));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copier'));
+    await tester.pump();
+    expect(find.text('Copié'), findsOneWidget);
+    expect(lines(), 1);
+
+    await tester.pump(const Duration(seconds: 2));
+    expect(lines(), 2);
   });
 
   testWidgets('l’historique se réutilise, s’efface et se retrouve', (
@@ -245,7 +255,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel(RegExp('2 plus 3.*Réutiliser')));
     await tester.pumpAndSettle();
-    expect(app.display, ('2 plus 3', 'égale 5'));
+    expect(app.display, ('2 plus 3', 'aperçu : 5'));
 
     await app.press('Historique');
     await tester.pumpAndSettle();

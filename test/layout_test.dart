@@ -1,3 +1,4 @@
+import 'package:calcoeur/features/calculator/presentation/math/math_line.dart';
 import 'package:calcoeur/features/calculator/presentation/widgets/calculator_display.dart';
 import 'package:calcoeur/features/calculator/presentation/widgets/keypad.dart';
 import 'package:flutter/widgets.dart';
@@ -9,6 +10,20 @@ import 'support/app_robot.dart';
 /// taille de texte choisie. Un débordement lève une exception et fait échouer
 /// le test.
 void main() {
+  /// Aucune ligne de l'affichage n'est coupée en haut ni en bas.
+  void expectWholeLines(WidgetTester tester) {
+    for (final element in find.byType(CustomPaint).evaluate()) {
+      final painter = (element.widget as CustomPaint).painter;
+      if (painter is! MathLinePainter) continue;
+      final MathLinePainter(:layout, :placement) = painter;
+      if (placement.opacity == 0) continue;
+      final top = placement.baseline - layout.ascent * placement.scale;
+      final bottom = placement.baseline + layout.descent * placement.scale;
+      expect(top, greaterThanOrEqualTo(0));
+      expect(bottom, lessThanOrEqualTo(element.size!.height));
+    }
+  }
+
   const sizes = {
     'petit et court': Size(320, 480),
     'petit': Size(320, 568),
@@ -32,6 +47,7 @@ void main() {
 
         await app.type('1234567,891*98765432,1+45678-3^(2+1)/7');
         await app.togglePanel();
+        expectWholeLines(tester);
         await app.press('Fonctions inverses');
         await app.press('Fonctions hyperboliques');
         await app.press('argument sinus hyperbolique');
@@ -43,6 +59,7 @@ void main() {
         await app.press('Ajouter à la mémoire');
         await app.type('701*2=');
         await tester.pumpAndSettle();
+        expectWholeLines(tester);
 
         final screen = Offset.zero & size;
         for (final type in [CalculatorDisplay, Keypad]) {

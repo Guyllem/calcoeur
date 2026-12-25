@@ -1,5 +1,6 @@
 import 'package:calcoeur/core/theme/velvet.dart';
 import 'package:calcoeur/core/widgets/velvet_key.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -37,6 +38,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(app.display, ('2 fois 3', 'égale 6'));
     handle.dispose();
+  });
+
+  testWidgets('TalkBack lit le calcul et annonce le résultat', (tester) async {
+    final app = AppRobot(tester);
+    await app.open();
+    await app.type('2*3');
+    expect(app.display, ('2 fois 3', 'aperçu : 6'));
+    expect(app.isAnnounced, isFalse);
+
+    await app.type('=');
+    expect(app.display, ('2 fois 3', 'égale 6'));
+    expect(app.isAnnounced, isTrue);
+  });
+
+  testWidgets('TalkBack annonce les erreurs et la copie', (tester) async {
+    final app = AppRobot(tester);
+    await app.open();
+    await app.type('2/0=');
+    expect(app.display, ('2 divisé par 0', 'Division par zéro'));
+    expect(app.isAnnounced, isTrue);
+
+    await app.type('5');
+    expect(app.display, ('2 divisé par 5', 'aperçu : 0,4'));
+    expect(app.isAnnounced, isFalse);
+    tester.semantics.customAction(
+      find.semantics.byLabel('2 divisé par 5'),
+      const CustomSemanticsAction(label: 'Copier'),
+    );
+    await tester.pumpAndSettle();
+    expect(app.display.$2, 'Copié');
+    expect(app.isAnnounced, isTrue);
+    await tester.pump(const Duration(seconds: 2));
   });
 
   testWidgets('la langue annoncée est le français', (tester) async {
