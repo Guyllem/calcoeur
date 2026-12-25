@@ -162,6 +162,23 @@ void main() {
       expect(controller.preview, Decimal.fromInt(5));
     });
 
+    test('un calcul d’angle revient avec son unité', () {
+      solve('sin(90)');
+      controller
+        ..clear()
+        ..toggleAngleUnit();
+      final line = controller.history.value.single;
+      type('4×');
+      controller.reuse(line);
+      expect(controller.angleUnit.value, AngleUnit.radians);
+
+      controller
+        ..clear()
+        ..reuse(line);
+      expect(controller.angleUnit.value, AngleUnit.degrees);
+      expect(controller.preview, Decimal.one);
+    });
+
     test('une ligne complète un calcul qui attend un nombre', () {
       solve('2+3');
       type('4×');

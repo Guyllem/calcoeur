@@ -178,7 +178,8 @@ class _HistoryLine extends StatelessWidget {
       button: true,
       label:
           '${speakExpression(calculation.expression)}, '
-          'égale ${speakResult(_number)}. Réutiliser',
+          'égale ${speakResult(_number)}'
+          '${_isInRadians ? ', en radians' : ''}. Réutiliser',
       excludeSemantics: true,
       child: InkWell(
         onTap: () => onTap(calculation),

@@ -127,23 +127,23 @@ class CalculatorController extends ChangeNotifier {
   void subtractFromMemory() => _accumulate((total, value) => total - value);
 
   void toggleAngleUnit() {
-    angleUnit.value = angleUnit.value == AngleUnit.degrees
-        ? AngleUnit.radians
-        : AngleUnit.degrees;
-    unawaited(_storage.saveAngleUnit(angleUnit.value));
+    _setAngleUnit(
+      angleUnit.value == AngleUnit.degrees
+          ? AngleUnit.radians
+          : AngleUnit.degrees,
+    );
     final isOutdated = _entry.isAnswered && _entry.tokens.any(isAngleFunction);
     _show(isOutdated ? _entry.erase() : _entry);
   }
 
   /// Reprend un calcul de l'historique : son résultat si un nombre est attendu,
-  /// sinon l'expression entière.
+  /// sinon l'expression entière, avec son unité d'angle.
   void reuse(Calculation calculation) {
-    final completes = _entry.awaitsOperand && !_entry.isEmpty;
-    _edit(
-      completes
-          ? _entry.insert(ValueToken(calculation.result))
-          : const Entry.empty().insertAll(calculation.tokens),
-    );
+    if (_entry.awaitsOperand && !_entry.isEmpty) {
+      return press(ValueToken(calculation.result));
+    }
+    if (calculation.usesAngles) _setAngleUnit(calculation.angleUnit);
+    _edit(const Entry.empty().insertAll(calculation.tokens));
   }
 
   void clearHistory() => _setHistory(const []);
@@ -201,6 +201,11 @@ class CalculatorController extends ChangeNotifier {
       _failure = Failure(error, 0, 0);
       notifyListeners();
     }
+  }
+
+  void _setAngleUnit(AngleUnit unit) {
+    angleUnit.value = unit;
+    unawaited(_storage.saveAngleUnit(unit));
   }
 
   void _setMemory(Decimal? value) {
