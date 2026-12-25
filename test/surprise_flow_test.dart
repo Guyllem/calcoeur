@@ -227,6 +227,21 @@ void main() {
       }
     });
 
+    testWidgets('un double appui pour fermer n’écrit rien', (tester) async {
+      for (final delay in [40, 150, 280]) {
+        final app = AppRobot(tester);
+        await app.open(messages: messages);
+        final key = tester.getCenter(app.key('7'));
+        await openSurprise(app);
+        await tester.tapAt(key);
+        await tester.pump();
+        await tester.pump(Duration(milliseconds: delay));
+        await tester.tapAt(key);
+        await tester.pumpAndSettle();
+        expect(app.display.$1, 'Rien de saisi', reason: '$delay ms');
+      }
+    });
+
     testWidgets('un appui pendant la fermeture ouvre la suivante', (
       tester,
     ) async {
