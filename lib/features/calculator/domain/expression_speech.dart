@@ -34,7 +34,15 @@ String speakFunction(MathFunction function) => _functions[function]!;
 String speakResult(NumberText number) => _speakNumber(number.plain);
 
 /// Dit une expression en toutes lettres, pour le lecteur d'écran.
-String speakExpression(Node node) => _speak(node).replaceAll(' ,', ',').trim();
+///
+/// Les parenthèses sont dites là où la personne les a saisies : c'est ce qui
+/// distingue sin(30) + 1 de sin(30 + 1).
+String speakExpression(Node node) =>
+    _speak(node).trim().replaceAll(RegExp(r'\s*\n\s*'), ', ');
+
+/// Entourées de sauts de ligne, qui deviennent des virgules : une pause.
+const _opening = '\nouvrez la parenthèse\n';
+const _closing = '\nfermez la parenthèse\n';
 
 String _speakNumber(String plain) => plain
     .replaceFirst(RegExp('^-'), 'moins ')
@@ -44,7 +52,9 @@ String _speakNumber(String plain) => plain
 String _speak(Node node) => switch (node) {
   MissingNode() => '',
   NumberNode(:final source) => _speakNumber(
-    source.replaceAll('.', ',').replaceAll('e', 'E'),
+    '${source.startsWith('.') ? '0' : ''}$source'
+        .replaceAll('.', ',')
+        .replaceAll('e', 'E'),
   ),
   ValueNode(:final value) => speakResult(NumberText.of(value)),
   ConstantNode(:final constant) => constant == Constant.pi ? 'pi' : 'e',
@@ -77,8 +87,8 @@ String _speak(Node node) => switch (node) {
     'racine d’indice ${_speak(index)} de ${_speak(radicand)}',
   RootNode(:final cubic, :final radicand) =>
     'racine ${cubic ? 'cubique' : 'carrée'} de ${_speak(radicand)}',
-  CallNode(:final function, :final argument) =>
-    '${speakFunction(function)} de ${_speak(argument)}',
-  GroupNode(:final content) =>
-    ', ouvrez la parenthèse, ${_speak(content)}, fermez la parenthèse',
+  CallNode(:final function, :final argument, :final closed) =>
+    '${speakFunction(function)} de ${_speak(argument)}${closed ? _closing : ''}',
+  GroupNode(:final content, :final opened, :final closed) =>
+    '${opened ? _opening : ''}${_speak(content)}${closed ? _closing : ''}',
 };
