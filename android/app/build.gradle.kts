@@ -3,7 +3,7 @@ import personalization.ReleaseKey
 
 plugins {
     id("com.android.application")
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    // Flutter doit venir après Android.
     id("dev.flutter.flutter-gradle-plugin")
     id("calcoeur.personalization")
 }
@@ -57,5 +57,5 @@ flutter {
 }
 
 tasks.configureEach {
-    if (name == "packageRelease") doLast { logger.quiet(ReleaseKey.describe(releaseKey)) }
+    if (name == "assembleRelease") doLast { logger.quiet(ReleaseKey.describe(releaseKey)) }
 }

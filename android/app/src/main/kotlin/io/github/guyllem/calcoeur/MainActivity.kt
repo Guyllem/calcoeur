@@ -10,14 +10,16 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
-    /** Passe de l'écran de lancement à Flutter sans fondu ni changement de couleur. */
+    /**
+     * Passe de l'écran de lancement à Flutter sans fondu ni changement de couleur : jusqu'à Android 14, FlutterActivity
+     * assombrit la barre d'état.
+     */
     @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             splashScreen.setOnExitAnimationListener { it.remove() }
         }
         super.onCreate(savedInstanceState)
-        // Jusqu'à Android 14, FlutterActivity assombrit la barre d'état.
         window.statusBarColor = Color.TRANSPARENT
     }
 
@@ -44,9 +46,11 @@ class MainActivity : FlutterActivity() {
 
     /**
      * Laisse Android montrer le vrai nom de l'app parmi les apps récentes. Flutter ne connaît pas celui que Gradle
-     * génère et en donnerait un vide.
+     * génère et en donnerait un vide ; les couleurs, elles, viennent du thème.
      */
-    override fun setTaskDescription(description: ActivityManager.TaskDescription?) = Unit
+    override fun setTaskDescription(description: ActivityManager.TaskDescription?) {
+        if (description?.label != "") super.setTaskDescription(description)
+    }
 
     private companion object {
         /** Largeur du geste retour, même réglé au plus sensible, en dp. */
