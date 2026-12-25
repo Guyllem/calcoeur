@@ -78,6 +78,7 @@ class _VelvetKeyState extends State<VelvetKey> {
   static const _holdInterval = Duration(milliseconds: 55);
 
   int? _pointer;
+  Offset _start = Offset.zero;
   Timer? _hold;
 
   void _press() {
@@ -88,6 +89,7 @@ class _VelvetKeyState extends State<VelvetKey> {
   void _down(PointerDownEvent event) {
     if (_pointer != null || !widget.enabled) return;
     setState(() => _pointer = event.pointer);
+    _start = event.position;
     if (!widget.actsOnRelease) _press();
     if (widget.onHold == null) return;
     _hold = Timer(
@@ -104,19 +106,24 @@ class _VelvetKeyState extends State<VelvetKey> {
     _hold = Timer(_holdInterval, _repeat);
   }
 
+  /// Un doigt qui glisse fait défiler la page : il n'appuie plus.
+  void _move(PointerMoveEvent event) {
+    if (event.pointer != _pointer || !widget.actsOnRelease) return;
+    if ((event.position - _start).distance <= kTouchSlop) return;
+    _hold?.cancel();
+    setState(() => _pointer = null);
+  }
+
   void _release(PointerEvent event) {
     if (event.pointer != _pointer) return;
     _hold?.cancel();
     setState(() => _pointer = null);
     if (event is PointerCancelEvent) {
       widget.onCancel?.call();
-    } else if (widget.actsOnRelease && _contains(event)) {
+    } else if (widget.actsOnRelease) {
       _press();
     }
   }
-
-  bool _contains(PointerEvent event) =>
-      (Offset.zero & context.size!).contains(event.localPosition);
 
   @override
   void dispose() {
@@ -140,6 +147,7 @@ class _VelvetKeyState extends State<VelvetKey> {
       child: Listener(
         behavior: HitTestBehavior.opaque,
         onPointerDown: _down,
+        onPointerMove: _move,
         onPointerUp: _release,
         onPointerCancel: _release,
         child: AnimatedContainer(

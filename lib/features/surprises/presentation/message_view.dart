@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 
-import '../../../core/theme/velvet.dart';
 import '../domain/surprise.dart';
 import 'sound_button.dart';
+import 'whole_words_text.dart';
 
 /// Un message, en grand, avec son bouton de lecture s'il a un son.
 class MessageView extends StatelessWidget {
@@ -42,11 +42,12 @@ class SurpriseText extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ConstrainedBox(
     constraints: const BoxConstraints(maxWidth: 420),
-    child: Text(
+    child: WholeWordsText(
       text,
-      textAlign: TextAlign.center,
-      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.5),
-      style: Velvet.text(_size, weight: FontWeight.w600, height: 1.28),
+      size: _size,
+      weight: FontWeight.w600,
+      height: 1.28,
+      maxScale: 1.5,
     ),
   );
 }

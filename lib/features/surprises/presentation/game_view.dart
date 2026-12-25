@@ -7,6 +7,7 @@ import '../../../core/widgets/heart.dart';
 import '../../../core/widgets/velvet_key.dart';
 import '../domain/game.dart';
 import 'message_view.dart';
+import 'whole_words_text.dart';
 
 /// Le mini-jeu, une étape à la fois. Il se referme seul à la fin.
 class GameView extends StatefulWidget {
@@ -61,6 +62,7 @@ class _GameViewState extends State<GameView> {
   @override
   Widget build(BuildContext context) => GestureDetector(
     behavior: HitTestBehavior.opaque,
+    excludeFromSemantics: true,
     onTap: _step.isFinal ? _finish : null,
     child: Center(
       child: AnimatedSwitcher(
@@ -79,17 +81,28 @@ class _GameViewState extends State<GameView> {
             child: child,
           ),
         ),
-        child: _StepView(_step, key: ValueKey(_step.id), onAnswer: _answer),
+        child: _StepView(
+          _step,
+          key: ValueKey(_step.id),
+          onAnswer: _answer,
+          onDone: widget.onDone,
+        ),
       ),
     ),
   );
 }
 
 class _StepView extends StatelessWidget {
-  const _StepView(this.step, {super.key, required this.onAnswer});
+  const _StepView(
+    this.step, {
+    super.key,
+    required this.onAnswer,
+    required this.onDone,
+  });
 
   final GameStep step;
   final ValueChanged<GameOption> onAnswer;
+  final VoidCallback onDone;
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
@@ -97,7 +110,12 @@ class _StepView extends StatelessWidget {
     child: Column(
       spacing: 44,
       children: [
-        Semantics(liveRegion: true, child: SurpriseText(step.text)),
+        Semantics(
+          liveRegion: true,
+          onTap: step.isFinal ? onDone : null,
+          onTapHint: step.isFinal ? 'refermer' : null,
+          child: SurpriseText(step.text),
+        ),
         if (step.options.isNotEmpty)
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 320),
@@ -127,32 +145,35 @@ class _AnswerKey extends StatelessWidget {
     required this.onAnswer,
   });
 
+  static const _margin = 20.0;
+
   final GameOption option;
   final bool isFirst;
   final ValueChanged<GameOption> onAnswer;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: double.infinity,
-    height: 64,
-    child: VelvetKey(
-      tone: isFirst ? KeyTone.firstAnswer : KeyTone.answer,
-      semanticLabel: option.label,
-      actsOnRelease: true,
-      radius: 28,
-      margin: EdgeInsets.zero,
-      onPressed: () => onAnswer(option),
-      label: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 280),
-        child: Text(
-          option.label,
-          textAlign: TextAlign.center,
-          textScaler: MediaQuery.textScalerOf(context)
-              .clamp(maxScaleFactor: 1.3),
-          style: Velvet.text(
-            20,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => ConstrainedBox(
+      constraints: BoxConstraints(
+        minWidth: constraints.maxWidth,
+        minHeight: 64,
+      ),
+      child: VelvetKey(
+        tone: isFirst ? KeyTone.firstAnswer : KeyTone.answer,
+        semanticLabel: option.label,
+        actsOnRelease: true,
+        radius: 28,
+        margin: EdgeInsets.zero,
+        onPressed: () => onAnswer(option),
+        label: Container(
+          width: constraints.maxWidth - 2 * _margin,
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: WholeWordsText(
+            option.label,
+            size: 20,
             weight: FontWeight.w700,
             color: isFirst ? Velvet.night : Velvet.ink,
+            maxScale: 1.3,
           ),
         ),
       ),
