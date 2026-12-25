@@ -185,6 +185,11 @@ void main() {
     });
 
     test('un seul par nombre', () => expect(type('2E3E4').text, '2E34'));
+
+    test('après un autre opérande, il le multiplie', () {
+      expect(type('πE5').text, 'π × 10^5');
+      expect(type('(2+3)E4').text, '(2 + 3) × 10^4');
+    });
   });
 
   group('au milieu de l’expression', () {
@@ -209,6 +214,13 @@ void main() {
       expect(pasted.text, '1 + 2,5');
       expect(pasted.erase().text, '1 + 2,');
     });
+
+    test('un montant collé garde son signe seulement s’il s’ajoute', () {
+      final credit = readText('+12,50 €')!;
+      expect(const Entry.empty().insertAll(credit).text, '12,50');
+      expect(type('100+').insertAll(credit).text, '100 + 12,50');
+      expect(type('100').insertAll(credit).text, '100 + 12,50');
+    });
   });
 
   group('après « = »', () {
@@ -216,10 +228,22 @@ void main() {
         type(keys).answer(Decimal.fromInt(result));
 
     test('un chiffre démarre un nouveau calcul', () {
-      final entry = answered('5+3', 8).type('5');
+      final answer = answered('5+3', 8);
+      final entry = answer.type('5');
       expect(entry.text, '5');
       expect(entry.isAnswered, isFalse);
-      expect(entry.erase().isEmpty, isTrue);
+      expect(entry.erase(), same(answer));
+    });
+
+    test('une touche sans effet laisse le résultat', () {
+      final answer = answered('2*(3+4', 14);
+      expect(answer.type(')'), same(answer));
+    });
+
+    test('un exposant de dix multiplie le résultat', () {
+      final answer = answered('5+1', 6);
+      expect(answer.type('E3').text, '6 × 10^3');
+      expect(answer.type('E').erase(), same(answer));
     });
 
     test('un opérateur repart du résultat', () {

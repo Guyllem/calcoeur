@@ -38,11 +38,16 @@ final class Entry {
     if (answer == null) return _insert(token);
 
     final continues =
-        token is Postfix || token is Operator && token != Operator.nthRoot;
-    if (!continues) return const Entry.empty()._insert(token);
-
-    final next = Entry._([ValueToken(answer)], 1)._insert(token);
-    return Entry._(next.tokens, next.caret, previous: this);
+        token is Postfix ||
+        token == Punctuation.exponent ||
+        token is Operator && token != Operator.nthRoot;
+    final start = continues
+        ? Entry._([ValueToken(answer)], 1)
+        : const Entry.empty();
+    final next = start._insert(token);
+    return identical(next, start)
+        ? this
+        : Entry._(next.tokens, next.caret, previous: this);
   }
 
   /// Annule le dernier appui ou, si le curseur a été déplacé depuis, retire
@@ -64,8 +69,14 @@ final class Entry {
   }
 
   /// Insère d'un coup plusieurs éléments, collés ou repris de l'historique.
+  ///
+  /// Le « + » d'un montant comme « +12,50 » ne reste que s'il s'ajoute à quelque
+  /// chose.
   Entry insertAll(List<Token> added) {
     if (isAnswered) return const Entry.empty().insertAll(added);
+    if (awaitsOperand && added.firstOrNull == Operator.plus) {
+      return insertAll(added.sublist(1));
+    }
     final (kept, position) = _tidy([
       ...tokens.take(caret),
       ...added,
@@ -150,13 +161,17 @@ final class Entry {
             .contains(Punctuation.comma);
   }
 
-  /// Place « ×10 puissance », devant lequel un 1 est ajouté s'il manque.
+  /// Place « ×10 puissance » : dans le nombre au curseur, sinon après l'opérande
+  /// qu'il multiplie, sinon après un 1.
   Entry _putExponent() {
     final (before, after) = _number;
     if (before.contains(Punctuation.exponent) ||
         after.contains(Punctuation.exponent) ||
         after.contains(Punctuation.comma)) {
       return this;
+    }
+    if (before.isEmpty && (_before?.endsOperand ?? false)) {
+      return _put(const [Operator.times, Prefix.powerOfTen]);
     }
     return _put([
       if (!before.any((token) => token is DigitToken)) const DigitToken(1),
