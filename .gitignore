@@ -1,0 +1,30 @@
+# Flutter et Dart
+.dart_tool/
+.flutter-plugins-dependencies
+.fvm/
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Outils et systèmes
+*.iml
+*.ipr
+*.iws
+*.log
+*.swp
+.DS_Store
+.idea/
+
+# Contenus personnels : ils restent sur la machine de la personne qui offre l'app
+/assets/personalization/app.json
+/assets/personalization/icon.png
+/assets/personalization/messages.json
+/assets/personalization/game.json
+/assets/personalization/images/*
+/assets/personalization/gifs/*
+/assets/personalization/audio/*
+!/assets/personalization/*/.gitkeep
+
+# Notes de travail
+docs/superpowers/

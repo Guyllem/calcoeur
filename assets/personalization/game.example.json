@@ -1,0 +1,10 @@
+{
+  "enabled": true,
+  "steps": [
+    { "id": "start", "question": "Prêt·e ?",
+      "options": [ { "label": "Oui", "next": "end" }, { "label": "Non", "next": "sure" } ] },
+    { "id": "sure", "question": "Sûr·e ?",
+      "options": [ { "label": "Oui", "next": "end" } ] },
+    { "id": "end", "text": "C'est parti !", "autoCloseSeconds": 5 }
+  ]
+}
