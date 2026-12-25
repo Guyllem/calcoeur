@@ -235,10 +235,10 @@ fvm dart format lib test
 ```
 lib/
 ├── app.dart                 assemble les deux fonctionnalités
-├── core/                    couleurs, touches, icônes et cœur, stockage
+├── core/                    couleurs, touches, icônes, nombres décimaux, stockage
 └── features/
     ├── calculator/
-    │   ├── domain/          nombres, éléments, analyseur, calcul : du Dart pur
+    │   ├── domain/          saisie, analyseur, calcul, écriture : du Dart pur
     │   ├── data/            mémoire, unité d’angle et historique
     │   └── presentation/    contrôleur, écriture mathématique, écran
     └── surprises/

@@ -12,20 +12,23 @@ Calculatrice scientifique Android (Flutter) que l'on personnalise pour l'offrir.
 ## Architecture
 
 - **Feature-first** dans `lib/features/`, chaque feature découpée en `domain/` (Dart pur), `data/` et `presentation/`.
-  `lib/core/` porte ce que les deux partagent : couleurs, touches, icônes, stockage.
+  Elles ne se connaissent pas : `lib/app.dart` les relie, et `lib/core/` porte ce qu'elles partagent (couleurs,
+  touches, icônes, nombres décimaux, stockage).
 - État : `ChangeNotifier` et `ValueNotifier` de Flutter, sans librairie. Un appui ne reconstruit que l'affichage.
 - Une expression est une `List<Token>`, saisie par `Entry` (immuable). `parseExpression` en fait un arbre `Node`,
   qui sert au calcul (`Evaluator`), au dessin (`MathLayout`), à la copie (`writeText`) et à TalkBack
-  (`speakExpression`). Un nouvel élément se déclare dans `Token`, puis l'analyseur Dart signale les `switch` à compléter.
+  (`speakExpression`). Un nouvel élément se déclare dans `token.dart`, puis l'analyseur Dart signale chaque `switch` à
+  compléter ; un opérateur demande aussi sa priorité dans `expression_parser.dart`.
 - Les nombres sont des `Decimal` de 100 chiffres. On arrondit à 12 chiffres à l'affichage, jamais avant.
 - `android/buildSrc` génère le nom et l'icône depuis `assets/personalization` et vérifie les contenus. Ses règles
   suivent celles de `lib/features/surprises/domain` : les modifier ensemble.
 
 ## Conventions
 
-- Commentaires en docstrings uniquement, en français. Identifiants en anglais.
+- Commentaires en docstrings, en français ; en ligne seulement si c'est vraiment nécessaire. Identifiants en anglais.
 - `.withValues(alpha:)`, jamais `.withOpacity()`.
-- Toute couleur vient de `Velvet`, tout symbole vient de la police Nunito ou de `core/widgets/`.
+- Toute couleur vient de `Velvet`. Tout symbole vient de la police Nunito ou est tracé à sa graisse (`StrokeIcon`,
+  `MathSymbols`).
 - L'app tutoie la personne qui la reçoit, sans la genrer. La documentation vouvoie celle qui la prépare.
 
 ## Contenus personnels
