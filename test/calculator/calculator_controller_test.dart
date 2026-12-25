@@ -1,0 +1,291 @@
+import 'package:calcoeur/features/calculator/data/calculator_storage.dart';
+import 'package:calcoeur/features/calculator/domain/angle_unit.dart';
+import 'package:calcoeur/features/calculator/domain/calc_error.dart';
+import 'package:calcoeur/features/calculator/domain/decimal.dart';
+import 'package:calcoeur/features/calculator/domain/expression_text.dart';
+import 'package:calcoeur/features/calculator/domain/token.dart';
+import 'package:calcoeur/features/calculator/presentation/calculator_controller.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/fakes.dart';
+
+void main() {
+  late FakePreferences preferences;
+  late CalculatorController controller;
+
+  setUp(() {
+    preferences = FakePreferences();
+    controller = CalculatorController(CalculatorStorage(preferences));
+  });
+
+  void type(String text) => readText(text)!.forEach(controller.press);
+  void solve(String text) {
+    type(text);
+    controller.evaluate();
+  }
+
+  String entry() => writeText(controller.expression);
+
+  group('résultat en direct', () {
+    test('apparaît dès que l’expression est complète', () {
+      type('2+3');
+      expect(controller.preview, Decimal.fromInt(5));
+      controller.press(Operator.times);
+      expect(controller.preview, isNull);
+    });
+
+    test('se tait pour un simple nombre et pour une erreur', () {
+      type('12');
+      expect(controller.preview, isNull);
+      type('÷0');
+      expect(controller.preview, isNull);
+      expect(controller.failure, isNull);
+    });
+
+    test('montre la valeur d’une constante seule', () {
+      controller.press(Constant.pi);
+      expect(controller.preview, isNotNull);
+    });
+  });
+
+  group('égal', () {
+    test('affiche le résultat et l’ajoute à l’historique', () {
+      solve('2+3');
+      expect(controller.entry.result, Decimal.fromInt(5));
+      expect(controller.history.value.single.result, Decimal.fromInt(5));
+    });
+
+    test('un second appui ne change rien', () {
+      solve('2+3');
+      controller.evaluate();
+      expect(controller.history.value, hasLength(1));
+    });
+
+    test('un simple nombre ne remplit pas l’historique', () {
+      solve('12');
+      expect(controller.history.value, isEmpty);
+    });
+
+    test('une erreur garde la saisie, puis disparaît à l’appui suivant', () {
+      solve('5÷0');
+      expect(controller.failure!.error, CalcError.divisionByZero);
+      expect(entry(), '5 ÷ 0');
+      controller.press(const DigitToken(4));
+      expect(controller.failure, isNull);
+      expect(controller.preview, Decimal.tryParse('1.25'));
+    });
+
+    test('sans rien à calculer, ne fait rien', () {
+      controller.evaluate();
+      expect(controller.failure, isNull);
+      expect(controller.entry.isAnswered, isFalse);
+    });
+  });
+
+  group('degrés et radians', () {
+    test('changer d’unité recalcule le résultat en direct', () {
+      type('sin(90)');
+      expect(controller.preview, Decimal.one);
+      controller.toggleAngleUnit();
+      expect(controller.angleUnit.value, AngleUnit.radians);
+      expect(controller.preview, isNot(Decimal.one));
+    });
+
+    test('changer d’unité rouvre un calcul d’angle déjà résolu', () {
+      solve('sin(90)');
+      controller.toggleAngleUnit();
+      expect(controller.entry.isAnswered, isFalse);
+      expect(entry(), 'sin(90)');
+    });
+
+    test('changer d’unité laisse en place un calcul sans angle', () {
+      solve('2+3');
+      controller.toggleAngleUnit();
+      expect(controller.entry.isAnswered, isTrue);
+    });
+  });
+
+  group('mémoire', () {
+    test('M+ et M− terminent le calcul et cumulent', () {
+      type('2×3');
+      controller.addToMemory();
+      type('4');
+      controller.addToMemory();
+      type('1');
+      controller.subtractFromMemory();
+      expect(controller.memory.value, Decimal.fromInt(9));
+      controller.recallMemory();
+      expect(entry(), '9');
+      controller.clearMemory();
+      expect(controller.memory.value, isNull);
+    });
+
+    test('M+ sur une expression incomplète signale l’erreur', () {
+      type('2×');
+      controller.addToMemory();
+      expect(controller.failure!.error, CalcError.incomplete);
+      expect(controller.memory.value, isNull);
+    });
+
+    test('MR sans mémoire ne fait rien', () {
+      controller.recallMemory();
+      expect(controller.entry.isEmpty, isTrue);
+    });
+  });
+
+  group('Ans', () {
+    test('reprend le dernier résultat avec toute sa précision', () {
+      solve('1÷3');
+      type('3×');
+      controller.insertAnswer();
+      controller.evaluate();
+      expect(controller.copy(), '1');
+      controller
+        ..press(Operator.minus)
+        ..press(const DigitToken(1))
+        ..evaluate();
+      expect(controller.copy(), '0');
+    });
+
+    test('sans résultat, ne fait rien', () {
+      controller.insertAnswer();
+      expect(controller.entry.isEmpty, isTrue);
+    });
+  });
+
+  group('historique', () {
+    test('une ligne remplace la saisie', () {
+      solve('2+3');
+      type('7');
+      controller.reuse(controller.history.value.single);
+      expect(entry(), '2 + 3');
+      expect(controller.preview, Decimal.fromInt(5));
+    });
+
+    test('une ligne complète un calcul qui attend un nombre', () {
+      solve('2+3');
+      type('4×');
+      controller.reuse(controller.history.value.single);
+      expect(entry(), '4 × 5');
+    });
+
+    test('garde les calculs les plus récents d’abord, dans une limite', () {
+      for (var i = 0; i < CalculatorController.historyLimit + 5; i++) {
+        solve('$i+1');
+      }
+      final history = controller.history.value;
+      expect(history, hasLength(CalculatorController.historyLimit));
+      expect(
+        history.first.result,
+        Decimal.fromInt(CalculatorController.historyLimit + 5),
+      );
+    });
+
+    test('s’efface en entier, et l’effacement s’annule', () {
+      solve('2+3');
+      final before = controller.history.value;
+      controller.clearHistory();
+      expect(controller.history.value, isEmpty);
+      controller.restoreHistory(before);
+      expect(controller.history.value, before);
+    });
+  });
+
+  group('coller', () {
+    test('accepte un calcul', () {
+      expect(controller.paste('1 234.5 + 1'), isTrue);
+      expect(entry(), '1234,5 + 1');
+    });
+
+    test('refuse le reste sans toucher à la saisie', () {
+      type('12');
+      expect(controller.paste('bonjour'), isFalse);
+      expect(entry(), '12');
+    });
+  });
+
+  test('copier donne le résultat, sinon l’expression', () {
+    type('1000×2');
+    expect(controller.copy(), '1000 × 2');
+    controller.evaluate();
+    expect(controller.copy(), '2000');
+  });
+
+  group('un appui repris par un geste du système ne laisse pas de trace', () {
+    test('sur un chiffre', () {
+      type('12');
+      final before = controller.entry;
+      controller
+        ..press(const DigitToken(7))
+        ..cancelPress();
+      expect(controller.entry, same(before));
+    });
+
+    test('sur « = »', () {
+      solve('1+1');
+      type('2+3');
+      controller
+        ..evaluate()
+        ..cancelPress();
+      expect(entry(), '2 + 3');
+      expect(controller.history.value, hasLength(1));
+      expect(controller.lastAnswer.value, Decimal.fromInt(2));
+    });
+
+    test('sur la mémoire', () {
+      type('5');
+      controller
+        ..addToMemory()
+        ..clearMemory()
+        ..cancelPress();
+      expect(controller.memory.value, Decimal.fromInt(5));
+      controller
+        ..addToMemory()
+        ..cancelPress();
+      expect(controller.memory.value, Decimal.fromInt(5));
+    });
+  });
+
+  test('tout est retrouvé au lancement suivant', () async {
+    solve('1÷3');
+    controller
+      ..addToMemory()
+      ..toggleAngleUnit();
+    await pumpEventQueue();
+
+    final next = CalculatorController(CalculatorStorage(preferences));
+    await next.restore();
+    expect(next.angleUnit.value, AngleUnit.radians);
+    expect(next.memory.value, controller.memory.value);
+    expect(next.history.value.single.result, controller.entry.result);
+    expect(writeText(next.history.value.single.expression), '1 ÷ 3');
+    next.insertAnswer();
+    expect(next.entry.isEmpty, isFalse);
+  });
+
+  test('des préférences illisibles n’empêchent rien', () async {
+    preferences.values.addAll({
+      'calculator.memory': 'abc',
+      'calculator.angleUnit': 'grades',
+      'calculator.history': ['{', '{"tokens":["zut"],"result":"1"}', '[]'],
+    });
+    await controller.restore();
+    expect(controller.memory.value, isNull);
+    expect(controller.angleUnit.value, AngleUnit.degrees);
+    expect(controller.history.value, isEmpty);
+  });
+
+  test('un stockage en panne n’empêche rien', () async {
+    controller = CalculatorController(
+      CalculatorStorage(FakePreferences(broken: true)),
+    );
+    await controller.restore();
+    solve('2+3');
+    controller
+      ..addToMemory()
+      ..clearMemory()
+      ..toggleAngleUnit();
+    await pumpEventQueue();
+    expect(controller.entry.result, Decimal.fromInt(5));
+  });
+}
