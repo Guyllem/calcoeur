@@ -11,7 +11,7 @@ import '../../../core/widgets/stroke_icon.dart';
 /// Lit et met en pause le son d'un message.
 ///
 /// Le son s'arrête dès que le message se referme et quand l'app passe en
-/// arrière-plan.
+/// arrière-plan, où la musique d'une autre app peut alors reprendre.
 class SoundButton extends StatefulWidget {
   const SoundButton(this.asset, {super.key});
 
@@ -38,13 +38,19 @@ class _SoundButtonState extends State<SoundButton> {
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onHide: _pause);
+    _lifecycle = AppLifecycleListener(onHide: _stop);
     _subscriptions = [
-      _player.onDurationChanged.listen((duration) => _duration = duration),
-      _player.onPositionChanged.listen(_follow),
-      _player.onPlayerComplete.listen((_) => _rewind()),
+      _player.onDurationChanged.listen(
+        (duration) => _duration = duration,
+        onError: _ignore,
+      ),
+      _player.onPositionChanged.listen(_follow, onError: _ignore),
+      _player.onPlayerComplete.listen((_) => _rewind(), onError: _ignore),
     ];
   }
+
+  /// Un son illisible fait échouer [_play], qui s'en charge.
+  void _ignore(Object error) {}
 
   @override
   void didChangeDependencies() {
@@ -89,6 +95,16 @@ class _SoundButtonState extends State<SoundButton> {
     if (!_isPlaying) return;
     setState(() => _isPlaying = false);
     _player.pause().ignore();
+  }
+
+  /// Revient au début et libère le lecteur : une simple pause garderait la
+  /// priorité sur les sons des autres apps.
+  void _stop() {
+    _pause();
+    if (_duration == Duration.zero) return;
+    _duration = Duration.zero;
+    _progress.value = 0;
+    _player.release().ignore();
   }
 
   Future<void> _play() async {
