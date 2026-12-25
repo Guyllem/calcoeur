@@ -145,21 +145,6 @@ void main() {
         () => Decimal.zero / Decimal.zero,
         throwsA(CalcError.divisionByZero),
       );
-      expect(
-        () => Decimal.one.remainder(Decimal.zero),
-        throwsA(CalcError.divisionByZero),
-      );
-    });
-
-    test('reste exact, du signe du dividende', () {
-      expect(d('7').remainder(d('3')), d('1'));
-      expect(d('-7').remainder(d('3')), d('-1'));
-      expect(d('7').remainder(d('-3')), d('1'));
-      expect(d('5.5').remainder(d('0.2')), d('0.1'));
-      expect(d('0.2').remainder(d('5')), d('0.2'));
-      expect(d('1e300').remainder(d('7')), d('1'));
-      expect(d('1e300').remainder(d('7e-9000')), d('1e-9000'));
-      expect(d('1e-9000').remainder(d('7e300')), d('1e-9000'));
     });
   });
 
@@ -196,12 +181,10 @@ void main() {
       expect(Decimal.zero.round(3), Decimal.zero);
     });
 
-    test('truncate et toBigInt coupent vers zéro', () {
-      expect(d('-2.9').truncate(), d('-2'));
-      expect(d('0.9').truncate(), Decimal.zero);
-      expect(d('1e-9000').truncate(), Decimal.zero);
-      expect(d('12e5').truncate(), d('12e5'));
+    test('toBigInt coupe vers zéro', () {
       expect(d('-2.9').toBigInt(), BigInt.from(-2));
+      expect(d('0.9').toBigInt(), BigInt.zero);
+      expect(d('1e-9000').toBigInt(), BigInt.zero);
       expect(d('12e5').toBigInt(), BigInt.from(1200000));
     });
 

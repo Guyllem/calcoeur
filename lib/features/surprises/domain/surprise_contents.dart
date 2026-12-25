@@ -1,4 +1,3 @@
-import '../../calculator/domain/calc_error.dart';
 import '../../calculator/domain/decimal.dart';
 import 'game.dart';
 import 'surprise.dart';
@@ -26,11 +25,7 @@ final class SurpriseContents {
 
   /// Premier message secret associé à [result], ou `null`.
   MessageSurprise? secretFor(Decimal result) {
-    try {
-      final rounded = result.round(MessageSurprise.comparedDigits);
-      return secrets.where((secret) => secret.when == rounded).firstOrNull;
-    } on CalcError {
-      return null;
-    }
+    final rounded = result.round(MessageSurprise.comparedDigits);
+    return secrets.where((secret) => secret.when == rounded).firstOrNull;
   }
 }

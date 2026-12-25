@@ -32,6 +32,7 @@ void main() {
       '-1.5e20': '-1,5E20',
       '0.0000001': '1E-7',
       '7.257415615307998967396728211129e306': '7,25741561531E306',
+      '9.9999999999999e308': '1E309',
     };
     cases.forEach((source, expected) {
       test('$source s’écrit $expected', () => expect(plain(source), expected));

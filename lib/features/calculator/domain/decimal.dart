@@ -13,8 +13,11 @@ final class Decimal implements Comparable<Decimal> {
   ///
   /// Lance [CalcError.tooLarge] à partir de 10^309 ; un nombre plus petit que
   /// 10^-9999 devient zéro.
-  factory Decimal(BigInt mantissa, [int exponent = 0]) =>
-      Decimal._rounded(mantissa, exponent, precision);
+  factory Decimal(BigInt mantissa, [int exponent = 0]) {
+    final value = Decimal._rounded(mantissa, exponent, precision);
+    if (value.magnitude > _maxMagnitude) throw CalcError.tooLarge;
+    return value;
+  }
 
   factory Decimal._rounded(BigInt mantissa, int exponent, int digits) {
     if (mantissa == BigInt.zero) return zero;
@@ -34,7 +37,6 @@ final class Decimal implements Comparable<Decimal> {
       }
     }
     final magnitude = exponent + _digitCount(mantissa) - 1;
-    if (magnitude > _maxMagnitude) throw CalcError.tooLarge;
     if (magnitude < _minMagnitude) return zero;
     return Decimal._(mantissa, exponent, magnitude);
   }
@@ -142,25 +144,8 @@ final class Decimal implements Comparable<Decimal> {
 
   Decimal abs() => isNegative ? -this : this;
 
-  /// Reste exact de la division entière, du signe du dividende.
-  Decimal remainder(Decimal other) {
-    if (other.isZero) throw CalcError.divisionByZero;
-    if (magnitude < other.magnitude) return this;
-    final shift = exponent - other.exponent;
-    if (shift <= 0) {
-      final divisor = other._mantissaAt(exponent);
-      return Decimal(mantissa.remainder(divisor), exponent);
-    }
-    final divisor = other.mantissa.abs();
-    final scale = BigInt.from(10).modPow(BigInt.from(shift), divisor);
-    return Decimal((mantissa * scale).remainder(divisor), other.exponent);
-  }
-
   /// Arrondi à [digits] chiffres significatifs, moitié loin de zéro.
   Decimal round(int digits) => Decimal._rounded(mantissa, exponent, digits);
-
-  /// Partie entière, coupée vers zéro.
-  Decimal truncate() => isInteger ? this : Decimal(toBigInt());
 
   /// Partie entière, coupée vers zéro.
   BigInt toBigInt() {
