@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
@@ -42,34 +40,11 @@ class _SurpriseScene extends StatefulWidget {
 }
 
 class _SurpriseSceneState extends State<_SurpriseScene> {
-  /// Le temps de découvrir la surprise : d'ici là, le second appui d'un double
-  /// appui sur le cœur ne la referme pas.
-  static const _arrival = Duration(milliseconds: 600);
-
   late Surprise _surprise = widget.surprise;
-  Timer? _arriving;
-
-  @override
-  void initState() {
-    super.initState();
-    _arriving = Timer(_arrival, () => _arriving = null);
-  }
-
-  @override
-  void dispose() {
-    _arriving?.cancel();
-    super.dispose();
-  }
 
   void _close() {
     final route = ModalRoute.of(context);
-    if (route == null || !route.isCurrent) return;
-    final navigator = Navigator.of(context)..pop();
-    _TouchShield.raise(navigator.overlay!);
-  }
-
-  void _closeOnTap() {
-    if (_arriving == null) _close();
+    if (route != null && route.isCurrent) Navigator.of(context).pop();
   }
 
   Future<void> _replace() async {
@@ -105,7 +80,7 @@ class _SurpriseSceneState extends State<_SurpriseScene> {
           : GestureDetector(
               behavior: HitTestBehavior.opaque,
               excludeFromSemantics: true,
-              onTap: _closeOnTap,
+              onTap: _close,
               child: SafeArea(
                 child: Stack(
                   children: [
@@ -131,49 +106,4 @@ class _SurpriseSceneState extends State<_SurpriseScene> {
             ),
     );
   }
-}
-
-/// Rend l'écran sourd un court instant, animations ou pas : le second appui d'un
-/// double appui pour refermer n'atteint pas la calculatrice.
-class _TouchShield extends StatefulWidget {
-  const _TouchShield({required this.onEnd});
-
-  static const _duration = Duration(milliseconds: 300);
-
-  static void raise(OverlayState overlay) {
-    late final OverlayEntry shield;
-    shield = OverlayEntry(
-      builder: (context) => _TouchShield(
-        onEnd: () => shield
-          ..remove()
-          ..dispose(),
-      ),
-    );
-    overlay.insert(shield);
-  }
-
-  final VoidCallback onEnd;
-
-  @override
-  State<_TouchShield> createState() => _TouchShieldState();
-}
-
-class _TouchShieldState extends State<_TouchShield> {
-  late final Timer _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer(_TouchShield._duration, widget.onEnd);
-  }
-
-  @override
-  void dispose() {
-    _timer.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) =>
-      const AbsorbPointer(child: SizedBox.expand());
 }

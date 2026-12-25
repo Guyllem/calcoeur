@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../../core/theme/velvet.dart';
 import '../../../core/widgets/heart.dart';
+import '../../../core/widgets/touch_shield.dart';
 import '../../../core/widgets/velvet_key.dart';
 import '../domain/game.dart';
 import 'message_view.dart';
@@ -21,40 +22,32 @@ class GameView extends StatefulWidget {
 }
 
 class _GameViewState extends State<GameView> {
-  /// Le temps de voir arriver une étape : le second appui d'un double appui ne
-  /// compte pas.
+  /// Le temps de voir arriver une étape avant de pouvoir y répondre.
   static const _arrival = Duration(milliseconds: 400);
 
   late GameStep _step = widget.game.start;
-  Timer? _arriving;
   Timer? _closing;
 
   @override
   void initState() {
     super.initState();
-    _arrive();
+    _closeLater();
   }
 
-  void _arrive() {
-    _arriving = Timer(_arrival, () => _arriving = null);
+  void _answer(GameOption option) {
+    TouchShield.raise(context, duration: _arrival);
+    setState(() => _step = widget.game.stepAfter(option));
+    _closeLater();
+  }
+
+  void _closeLater() {
     if (_step.autoClose case final delay? when _step.isFinal) {
       _closing = Timer(delay, widget.onDone);
     }
   }
 
-  void _answer(GameOption option) {
-    if (_arriving != null) return;
-    setState(() => _step = widget.game.stepAfter(option));
-    _arrive();
-  }
-
-  void _finish() {
-    if (_arriving == null) widget.onDone();
-  }
-
   @override
   void dispose() {
-    _arriving?.cancel();
     _closing?.cancel();
     super.dispose();
   }
@@ -63,7 +56,7 @@ class _GameViewState extends State<GameView> {
   Widget build(BuildContext context) => GestureDetector(
     behavior: HitTestBehavior.opaque,
     excludeFromSemantics: true,
-    onTap: _step.isFinal ? _finish : null,
+    onTap: _step.isFinal ? widget.onDone : null,
     child: Center(
       child: AnimatedSwitcher(
         duration: Duration(

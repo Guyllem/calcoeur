@@ -154,6 +154,17 @@ void main() {
   });
 
   group('historique', () {
+    test('garde l’écriture montrée à l’écran', () {
+      type('1005×2');
+      controller
+        ..moveCaret(1)
+        ..erase()
+        ..evaluate();
+      expect(entry(), '5 × 2');
+      final line = controller.history.value.single;
+      expect(writeText(line.expression), '5 × 2');
+    });
+
     test('une ligne remplace la saisie', () {
       solve('2+3');
       type('7');
@@ -201,10 +212,21 @@ void main() {
     test('s’efface en entier, et l’effacement s’annule', () {
       solve('2+3');
       final before = controller.history.value;
+      expect(controller.canRestoreHistory, isFalse);
       controller.clearHistory();
       expect(controller.history.value, isEmpty);
-      controller.restoreHistory(before);
+      expect(controller.canRestoreHistory, isTrue);
+      controller.restoreHistory();
       expect(controller.history.value, before);
+      expect(controller.canRestoreHistory, isFalse);
+    });
+
+    test('un nouveau calcul confirme l’effacement', () {
+      solve('2+3');
+      controller.clearHistory();
+      solve('4×5');
+      expect(controller.canRestoreHistory, isFalse);
+      expect(controller.history.value, hasLength(1));
     });
   });
 
@@ -249,6 +271,18 @@ void main() {
       expect(controller.lastAnswer.value, Decimal.fromInt(2));
     });
 
+    test('sur plusieurs touches à la fois', () {
+      type('12');
+      final before = controller.entry;
+      for (final digit in [4, 5, 6]) {
+        controller.press(DigitToken(digit));
+      }
+      for (var i = 0; i < 3; i++) {
+        controller.cancelPress();
+      }
+      expect(controller.entry, same(before));
+    });
+
     test('sur la mémoire', () {
       type('5');
       controller
@@ -261,6 +295,28 @@ void main() {
         ..cancelPress();
       expect(controller.memory.value, Decimal.fromInt(5));
     });
+  });
+
+  test('un calcul plus rapide que le lancement ne perd rien', () async {
+    solve('1+1');
+    solve('2+2');
+    await pumpEventQueue();
+
+    final next = CalculatorController(CalculatorStorage(preferences));
+    final restoring = next.restore();
+    next
+      ..paste('3+3')
+      ..evaluate()
+      ..toggleAngleUnit();
+    await restoring;
+    await pumpEventQueue();
+    expect(next.history.value, hasLength(3));
+    expect(next.angleUnit.value, AngleUnit.radians);
+
+    final later = CalculatorController(CalculatorStorage(preferences));
+    await later.restore();
+    expect(later.history.value, hasLength(3));
+    expect(later.angleUnit.value, AngleUnit.radians);
   });
 
   test('tout est retrouvé au lancement suivant', () async {

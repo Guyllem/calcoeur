@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/velvet.dart';
+import '../../../../core/widgets/touch_shield.dart';
 import '../../domain/angle_unit.dart';
 import '../../domain/calculation.dart';
 import '../../domain/expression_speech.dart';
@@ -13,52 +14,34 @@ import '../math/math_line.dart';
 Future<void> showHistory(
   BuildContext context,
   CalculatorController controller,
-) => showModalBottomSheet<void>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  backgroundColor: Velvet.panel,
-  barrierLabel: 'Fermer l’historique',
-  constraints: const BoxConstraints(maxWidth: 480),
-  shape: const RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-  ),
-  builder: (context) => _HistorySheet(controller),
-);
-
-class _HistorySheet extends StatefulWidget {
-  const _HistorySheet(this.controller);
-
-  final CalculatorController controller;
-
-  @override
-  State<_HistorySheet> createState() => _HistorySheetState();
+) async {
+  final closed = showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Velvet.panel,
+    barrierLabel: 'Fermer l’historique',
+    constraints: const BoxConstraints(maxWidth: 480),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+    ),
+    builder: (context) => _HistorySheet(controller),
+  );
+  TouchShield.raise(context);
+  await closed;
+  if (context.mounted) TouchShield.raise(context);
 }
 
-class _HistorySheetState extends State<_HistorySheet> {
+class _HistorySheet extends StatelessWidget {
+  const _HistorySheet(this.controller);
+
   static const _maxHeightShare = 0.72;
   static const _headerHeight = 48.0;
 
   /// Au-delà de ce nombre de lignes, la feuille prend toute sa hauteur.
   static const _shortLength = 7;
 
-  /// Ce qui vient d'être effacé, pour pouvoir revenir en arrière.
-  List<Calculation>? _erased;
-
-  void _clear() {
-    setState(() => _erased = widget.controller.history.value);
-    widget.controller.clearHistory();
-  }
-
-  void _restore() {
-    widget.controller.restoreHistory(_erased!);
-    setState(() => _erased = null);
-  }
-
-  void _reuse(Calculation calculation) {
-    widget.controller.reuse(calculation);
-    Navigator.of(context).pop();
-  }
+  final CalculatorController controller;
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
@@ -66,7 +49,7 @@ class _HistorySheetState extends State<_HistorySheet> {
       maxHeight: MediaQuery.sizeOf(context).height * _maxHeightShare,
     ),
     child: ValueListenableBuilder(
-      valueListenable: widget.controller.history,
+      valueListenable: controller.history,
       builder: (context, history, _) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -86,13 +69,20 @@ class _HistorySheetState extends State<_HistorySheet> {
                   ),
                 ),
                 if (history.isNotEmpty)
-                  _SheetButton('Tout effacer', onPressed: _clear),
+                  _SheetButton(
+                    'Tout effacer',
+                    onPressed: controller.clearHistory,
+                  ),
               ],
             ),
           ),
           Flexible(
             child: history.isEmpty
-                ? _EmptyHistory(onRestore: _erased == null ? null : _restore)
+                ? _EmptyHistory(
+                    onRestore: controller.canRestoreHistory
+                        ? controller.restoreHistory
+                        : null,
+                  )
                 : ListView.builder(
                     reverse: true,
                     shrinkWrap: history.length <= _shortLength,
@@ -100,8 +90,13 @@ class _HistorySheetState extends State<_HistorySheet> {
                       bottom: MediaQuery.paddingOf(context).bottom + 16,
                     ),
                     itemCount: history.length,
-                    itemBuilder: (context, index) =>
-                        _HistoryLine(history[index], onTap: _reuse),
+                    itemBuilder: (context, index) => _HistoryLine(
+                      history[index],
+                      onTap: () {
+                        controller.reuse(history[index]);
+                        Navigator.of(context).pop();
+                      },
+                    ),
                   ),
           ),
         ],
@@ -118,7 +113,10 @@ class _SheetButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TextButton(
-    onPressed: onPressed,
+    onPressed: () {
+      TouchShield.raise(context);
+      onPressed();
+    },
     style: TextButton.styleFrom(
       foregroundColor: Velvet.lilac,
       minimumSize: const Size(48, 48),
@@ -162,7 +160,7 @@ class _HistoryLine extends StatelessWidget {
   static const _margin = 24.0;
 
   final Calculation calculation;
-  final ValueChanged<Calculation> onTap;
+  final VoidCallback onTap;
 
   late final _number = NumberText.of(calculation.result);
   late final _expression = MathLayout.expression(calculation.expression);
@@ -176,13 +174,14 @@ class _HistoryLine extends StatelessWidget {
     final size = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4);
     return Semantics(
       button: true,
+      onTap: onTap,
       label:
           '${speakExpression(calculation.expression)}, '
           'égale ${speakResult(_number)}'
           '${_isInRadians ? ', en radians' : ''}. Réutiliser',
       excludeSemantics: true,
       child: InkWell(
-        onTap: () => onTap(calculation),
+        onTap: onTap,
         splashColor: Velvet.dusk,
         highlightColor: Velvet.dusk,
         child: Padding(

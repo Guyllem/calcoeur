@@ -87,8 +87,9 @@ final class Entry {
 
   /// Affiche [value] comme résultat de l'expression.
   Entry answer(Decimal value) {
-    final (kept, position) = _tidy(tokens, tokens.length);
-    return Entry._(kept, position, result: value, previous: this);
+    final (kept, _) = _tidy(tokens, tokens.length);
+    final solved = _sameAs(kept) ? tokens : kept;
+    return Entry._(solved, solved.length, result: value, previous: this);
   }
 
   Entry _insert(Token token) {

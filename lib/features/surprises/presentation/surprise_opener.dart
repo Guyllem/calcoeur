@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../../core/widgets/heart.dart';
+import '../../../core/widgets/touch_shield.dart';
 import '../domain/surprise.dart';
 import 'surprise_controller.dart';
 import 'surprise_scene.dart';
@@ -11,6 +12,9 @@ import 'surprise_scene.dart';
 /// Un cœur d'où s'ouvrent les surprises. Il quitte sa place, et ne la retrouve
 /// qu'une fois la surprise refermée.
 mixin SurpriseOpener<T extends StatefulWidget> on State<T> {
+  /// Le temps de découvrir la surprise avant de pouvoir la refermer.
+  static const _arrival = Duration(milliseconds: 600);
+
   final _heart = GlobalKey();
   bool _isOpen = false;
 
@@ -42,7 +46,10 @@ mixin SurpriseOpener<T extends StatefulWidget> on State<T> {
           );
     if (route != null) {
       unawaited(_beat());
-      await Navigator.of(context).push(route);
+      final closed = Navigator.of(context).push(route);
+      TouchShield.raise(context, duration: _arrival);
+      await closed;
+      if (mounted) TouchShield.raise(context);
     }
     _isOpen = false;
     await route?.completed;

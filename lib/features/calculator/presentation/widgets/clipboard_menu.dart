@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/velvet.dart';
+import '../../../../core/widgets/touch_shield.dart';
 
 /// Le menu d'un appui long sur l'affichage : copier et coller. Toucher ailleurs
-/// le referme, sans retenir l'appui.
+/// le referme, et une touche du clavier agit quand même.
 class ClipboardMenu extends StatelessWidget {
   const ClipboardMenu({
     super.key,
@@ -35,6 +36,7 @@ class ClipboardMenu extends StatelessWidget {
         ),
         child: TapRegion(
           onTapOutside: (_) => ContextMenuController.removeAny(),
+          consumeOutsideTaps: true,
           child: Material(
             color: Velvet.plum,
             shape: const StadiumBorder(),
@@ -62,7 +64,10 @@ class _MenuButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InkWell(
-    onTap: onPressed,
+    onTap: () {
+      TouchShield.raise(context);
+      onPressed();
+    },
     child: SizedBox(
       height: 48,
       child: Padding(

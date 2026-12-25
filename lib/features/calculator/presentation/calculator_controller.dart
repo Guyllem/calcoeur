@@ -32,6 +32,9 @@ class CalculatorController extends ChangeNotifier {
 
   static const historyLimit = 100;
 
+  /// Le nombre d'appuis que l'on sait défaire : un par doigt.
+  static const _fingers = 10;
+
   final CalculatorStorage _storage;
 
   final angleUnit = ValueNotifier(AngleUnit.degrees);
@@ -41,8 +44,11 @@ class CalculatorController extends ChangeNotifier {
   /// Les calculs terminés, du plus récent au plus ancien.
   final history = ValueNotifier<List<Calculation>>(const []);
 
+  /// L'historique que la personne vient d'effacer, jusqu'au calcul suivant.
+  List<Calculation>? _erased;
+
   Entry _entry = const Entry.empty();
-  late _Snapshot _beforePress = _snapshot(_entry);
+  final _undos = <_Snapshot>[];
   Node _expression = const MissingNode(0);
   Outcome? _outcome;
   Failure? _failure;
@@ -67,14 +73,22 @@ class CalculatorController extends ChangeNotifier {
     _ => false,
   };
 
-  /// Retrouve ce qui a été retenu au lancement précédent.
+  /// Retrouve ce qui a été retenu au lancement précédent, sans rien reprendre
+  /// à qui a déjà commencé à s'en servir.
   Future<void> restore() async {
+    final unit = angleUnit.value;
     final saved = await _storage.load();
-    angleUnit.value = saved.angleUnit ?? angleUnit.value;
+    if (angleUnit.value == unit) angleUnit.value = saved.angleUnit ?? unit;
     memory.value ??= saved.memory;
-    history.value = [...history.value, ...saved.history];
     lastAnswer.value ??= saved.history.firstOrNull?.result;
-    _beforePress = _snapshot(_beforePress.entry);
+    if (history.value.isEmpty) {
+      history.value = saved.history;
+    } else {
+      _setHistory(
+        [...history.value, ...saved.history].take(historyLimit).toList(),
+      );
+    }
+    _undos.clear();
     _show(_entry);
   }
 
@@ -89,9 +103,11 @@ class CalculatorController extends ChangeNotifier {
   /// Vrai si un appui long peut continuer d'effacer sans rouvrir un résultat.
   bool get canKeepErasing => !_entry.isEmpty && !_entry.isAnswered;
 
-  /// Défait le dernier appui, que le système a repris pour un de ses gestes.
+  /// Défait un appui que le système a repris pour un de ses gestes. S'il prend
+  /// plusieurs doigts, il le demande pour chacun.
   void cancelPress() {
-    final (:entry, :memory, :lastAnswer, :history) = _beforePress;
+    if (_undos.isEmpty) return;
+    final (:entry, :memory, :lastAnswer, :history) = _undos.removeLast();
     if (memory != this.memory.value) _setMemory(memory);
     if (history != this.history.value) _setHistory(history);
     this.lastAnswer.value = lastAnswer;
@@ -100,16 +116,17 @@ class CalculatorController extends ChangeNotifier {
 
   /// Termine le calcul. En cas d'erreur, la saisie reste intacte.
   void evaluate() {
-    _beforePress = _snapshot(_entry);
+    _mark();
     if (_entry.isEmpty || _entry.isAnswered) return;
     switch (_outcome!) {
       case final Failure failure:
         _failure = failure;
         notifyListeners();
       case Success(:final value):
-        if (!_isPlainNumber) _remember(value);
+        final answered = _entry.answer(value);
+        if (!_isPlainNumber) _remember(answered.tokens, value);
         lastAnswer.value = value;
-        _show(_entry.answer(value));
+        _show(answered);
     }
   }
 
@@ -118,7 +135,7 @@ class CalculatorController extends ChangeNotifier {
   void recallMemory() => _insertValue(memory.value);
 
   void clearMemory() {
-    _beforePress = _snapshot(_entry);
+    _mark();
     _setMemory(null);
   }
 
@@ -146,10 +163,18 @@ class CalculatorController extends ChangeNotifier {
     _edit(const Entry.empty().insertAll(calculation.tokens));
   }
 
-  void clearHistory() => _setHistory(const []);
+  /// Vrai si l'historique vient d'être effacé.
+  bool get canRestoreHistory => _erased != null;
 
-  void restoreHistory(List<Calculation> calculations) =>
-      _setHistory(calculations);
+  void clearHistory() {
+    _erased = history.value;
+    _setHistory(const []);
+  }
+
+  void restoreHistory() {
+    _setHistory(_erased ?? history.value);
+    _erased = null;
+  }
 
   /// Ce que copie la personne : le résultat, sinon l'expression.
   String copy() => switch (_entry.result) {
@@ -165,15 +190,19 @@ class CalculatorController extends ChangeNotifier {
     return true;
   }
 
-  _Snapshot _snapshot(Entry entry) => (
-    entry: entry,
-    memory: memory.value,
-    lastAnswer: lastAnswer.value,
-    history: history.value,
-  );
+  /// Retient l'état d'avant un appui.
+  void _mark() {
+    if (_undos.length == _fingers) _undos.removeAt(0);
+    _undos.add((
+      entry: _entry,
+      memory: memory.value,
+      lastAnswer: lastAnswer.value,
+      history: history.value,
+    ));
+  }
 
   void _edit(Entry next) {
-    _beforePress = _snapshot(_entry);
+    _mark();
     _show(next);
   }
 
@@ -213,10 +242,13 @@ class CalculatorController extends ChangeNotifier {
     unawaited(_storage.saveMemory(value));
   }
 
-  void _remember(Decimal result) => _setHistory([
-    Calculation(_entry.tokens, result, angleUnit.value),
-    ...history.value.take(historyLimit - 1),
-  ]);
+  void _remember(List<Token> tokens, Decimal result) {
+    _erased = null;
+    _setHistory([
+      Calculation(tokens, result, angleUnit.value),
+      ...history.value.take(historyLimit - 1),
+    ]);
+  }
 
   void _setHistory(List<Calculation> calculations) {
     history.value = calculations;
