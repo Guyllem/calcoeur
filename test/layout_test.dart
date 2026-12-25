@@ -1,0 +1,102 @@
+import 'package:calcoeur/features/calculator/presentation/widgets/calculator_display.dart';
+import 'package:calcoeur/features/calculator/presentation/widgets/keypad.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/app_robot.dart';
+
+/// Rien ne déborde, du plus petit téléphone à la tablette, quelle que soit la
+/// taille de texte choisie. Un débordement lève une exception et fait échouer
+/// le test.
+void main() {
+  const sizes = {
+    'petit et court': Size(320, 480),
+    'petit': Size(320, 568),
+    'courant': Size(360, 640),
+    'grand': Size(411, 923),
+    'tablette': Size(800, 1280),
+  };
+
+  for (final MapEntry(key: name, value: size) in sizes.entries) {
+    for (final textScale in [1.0, 1.3, 2.0]) {
+      testWidgets('écran $name, texte × $textScale', (tester) async {
+        final app = AppRobot(tester);
+        await app.open(
+          size: size,
+          textScale: textScale,
+          messages: [
+            {'text': 'Un secret plutôt long, mais tendre.', 'when': '1402'},
+            {'text': 'Je pense à toi, là, maintenant, tout de suite. ' * 4},
+          ],
+        );
+
+        await app.type('1234567,891*98765432,1+45678-3^(2+1)/7');
+        await app.togglePanel();
+        await app.press('Fonctions inverses');
+        await app.press('Fonctions hyperboliques');
+        await app.press('argument sinus hyperbolique');
+        await app.type('/0=');
+        await tester.pumpAndSettle();
+
+        await app.press('Tout effacer');
+        await app.type('5');
+        await app.press('Ajouter à la mémoire');
+        await app.type('701*2=');
+        await tester.pumpAndSettle();
+
+        final screen = Offset.zero & size;
+        for (final type in [CalculatorDisplay, Keypad]) {
+          final area = tester.getRect(find.byType(type));
+          expect(screen.expandToInclude(area), screen, reason: '$type');
+        }
+
+        await app.press('Historique');
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Tout effacer'));
+        await tester.pumpAndSettle();
+        await tester.tapAt(const Offset(10, 30));
+        await tester.pumpAndSettle();
+        await app.press('Une surprise');
+        await tester.pumpAndSettle();
+      });
+    }
+  }
+
+  testWidgets('une expression longue rapetisse puis défile, sans à-coup', (
+    tester,
+  ) async {
+    final app = AppRobot(tester);
+    await app.open();
+    final scroll = find.descendant(
+      of: find.byType(CalculatorDisplay),
+      matching: find.byType(Scrollable),
+    );
+    double hiddenWidth() =>
+        tester.state<ScrollableState>(scroll).position.maxScrollExtent;
+
+    await app.type('123456');
+    await tester.pumpAndSettle();
+    expect(hiddenWidth(), 0);
+    await app.type('+123456' * 8);
+    await tester.pumpAndSettle();
+    expect(hiddenWidth(), greaterThan(0));
+  });
+
+  testWidgets('les touches et l’affichage ne se chevauchent pas', (
+    tester,
+  ) async {
+    final app = AppRobot(tester);
+    await app.open(size: const Size(320, 568), textScale: 1.3);
+    await app.togglePanel();
+    final display = tester.getRect(find.byType(CalculatorDisplay));
+    expect(display.height, greaterThan(60));
+    expect(
+      display.bottom,
+      lessThanOrEqualTo(tester.getRect(app.key('Vider la mémoire')).top),
+    );
+    expect(
+      tester.getRect(app.key('Racine carrée')).bottom,
+      lessThanOrEqualTo(tester.getRect(app.key('Effacer')).top),
+    );
+  });
+}

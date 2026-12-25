@@ -1,0 +1,83 @@
+import 'package:calcoeur/core/theme/velvet.dart';
+import 'package:calcoeur/core/widgets/velvet_key.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/app_robot.dart';
+
+void main() {
+  testWidgets('chaque touche a un nom et une taille confortable', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final app = AppRobot(tester);
+    await app.open(size: const Size(360, 760));
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+
+    await app.togglePanel();
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    final labels = [
+      for (final key in tester.widgetList<VelvetKey>(find.byType(VelvetKey)))
+        key.semanticLabel,
+    ];
+    expect(labels, hasLength(24 + 24));
+    expect(labels.toSet(), hasLength(labels.length));
+    handle.dispose();
+  });
+
+  testWidgets('TalkBack peut calculer', (tester) async {
+    final handle = tester.ensureSemantics();
+    final app = AppRobot(tester);
+    await app.open();
+    for (final label in ['2', 'Fois', '3', 'Égal']) {
+      tester.semantics.tap(find.semantics.byLabel(label));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(app.display, ('2 fois 3', 'égale 6'));
+    handle.dispose();
+  });
+
+  testWidgets('la langue annoncée est le français', (tester) async {
+    await AppRobot(tester).open();
+    final context = tester.element(find.byType(VelvetKey).first);
+    expect(Localizations.localeOf(context), const Locale('fr'));
+  });
+
+  group('contrastes', () {
+    double luminance(Color color) => color.computeLuminance();
+    double contrast(Color a, Color b) {
+      final (low, high) = luminance(a) < luminance(b) ? (a, b) : (b, a);
+      return (luminance(high) + 0.05) / (luminance(low) + 0.05);
+    }
+
+    final pairs = {
+      'chiffre sur touche': (Velvet.ink, Velvet.plum),
+      'fonction sur touche': (Velvet.ink, Velvet.dusk),
+      'opérateur sur touche': (Velvet.lilac, Velvet.iris),
+      '« = » sur violet': (Velvet.ink, Velvet.violet),
+      'bascule éteinte': (Velvet.lilac, Velvet.dusk),
+      'bascule allumée': (Velvet.night, Velvet.lilac),
+      'cœur sur sa touche': (Velvet.rose, Velvet.rosewood),
+      'texte secondaire': (Velvet.mist, Velvet.night),
+      'erreur': (Velvet.peach, Velvet.night),
+      'message secret': (Velvet.ink, Velvet.rosewood),
+      'surprise': (Velvet.ink, Velvet.wine),
+      'première réponse': (Velvet.night, Velvet.rose),
+      'autre réponse': (Velvet.ink, Velvet.mauve),
+      'historique': (Velvet.lilac, Velvet.panel),
+      'ligne atténuée': (
+        Color.lerp(Velvet.night, Velvet.lilac, 0.62)!,
+        Velvet.night,
+      ),
+      'historique atténué': (
+        Color.lerp(Velvet.panel, Velvet.lilac, 0.66)!,
+        Velvet.panel,
+      ),
+    };
+    for (final MapEntry(key: name, value: (front, back)) in pairs.entries) {
+      test(name, () => expect(contrast(front, back), greaterThan(4.5)));
+    }
+  });
+}

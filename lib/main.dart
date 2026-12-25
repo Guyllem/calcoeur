@@ -1,3 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-void main() => runApp(const SizedBox.shrink());
+import 'app.dart';
+
+void main() => runApp(const CalcoeurApp());

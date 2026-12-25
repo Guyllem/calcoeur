@@ -1,0 +1,373 @@
+import 'dart:typed_data';
+
+import 'package:calcoeur/features/surprises/presentation/heart_iris.dart';
+import 'package:calcoeur/features/surprises/presentation/picture_view.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/app_robot.dart';
+import 'support/fake_audio.dart';
+
+/// Les parcours des surprises, de la touche cœur à la fermeture.
+void main() {
+  Future<void> openSurprise(AppRobot app) async {
+    await app.press('Une surprise');
+    await app.tester.pumpAndSettle();
+  }
+
+  group('message', () {
+    testWidgets('s’ouvre depuis le cœur et se referme au doigt', (
+      tester,
+    ) async {
+      final app = AppRobot(tester);
+      await app.open(
+        messages: [
+          {'text': 'Coucou'},
+        ],
+      );
+      await app.type('12');
+      await openSurprise(app);
+      expect(find.text('Coucou'), findsOneWidget);
+
+      await tester.tapAt(const Offset(200, 700));
+      await tester.pumpAndSettle();
+      expect(find.byType(HeartIris), findsNothing);
+      expect(app.display.$1, '12');
+    });
+
+    testWidgets('se referme avec la croix et avec le retour du téléphone', (
+      tester,
+    ) async {
+      final app = AppRobot(tester);
+      await app.open(
+        messages: [
+          {'text': 'Coucou'},
+        ],
+      );
+      await openSurprise(app);
+      await tester.tap(find.byTooltip('Refermer'));
+      await tester.pumpAndSettle();
+      expect(find.text('Coucou'), findsNothing);
+
+      await openSurprise(app);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Coucou'), findsNothing);
+    });
+
+    testWidgets('des appuis répétés n’ouvrent qu’une surprise', (tester) async {
+      final app = AppRobot(tester);
+      await app.open(
+        messages: [
+          {'text': 'Un'},
+          {'text': 'Deux'},
+        ],
+      );
+      final heart = tester.getCenter(app.key('Une surprise'));
+      await tester.tapAt(heart);
+      await tester.tapAt(heart);
+      await tester.pumpAndSettle();
+      expect(find.byType(HeartIris), findsOneWidget);
+    });
+
+    testWidgets('très long, il défile au lieu de déborder', (tester) async {
+      final app = AppRobot(tester);
+      await app.open(
+        messages: [
+          {'text': 'Je pense à toi. ' * 80},
+        ],
+        size: const Size(320, 568),
+        textScale: 1.3,
+      );
+      await openSurprise(app);
+      expect(find.byType(SingleChildScrollView).last, findsOneWidget);
+    });
+  });
+
+  group('son', () {
+    const withSound = [
+      {'text': 'Écoute', 'audio': 'air.mp3'},
+    ];
+
+    Future<(AppRobot, FakeAudio)> openSound(WidgetTester tester) async {
+      final audio = FakeAudio();
+      final app = AppRobot(tester);
+      await app.open(
+        messages: withSound,
+        media: {'audio/air.mp3': Uint8List(8)},
+      );
+      await openSurprise(app);
+      return (app, audio);
+    }
+
+    Future<void> tapSound(WidgetTester tester, String label) async {
+      await tester.tap(find.bySemanticsLabel(label));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+    }
+
+    testWidgets('se lance, se met en pause et reprend', (tester) async {
+      final (_, audio) = await openSound(tester);
+      await tapSound(tester, 'Écouter');
+      expect(audio.isPlaying, isTrue);
+      await tapSound(tester, 'Mettre en pause');
+      expect(audio.isPlaying, isFalse);
+      await tapSound(tester, 'Écouter');
+      expect(audio.isPlaying, isTrue);
+      expect(audio.loaded, 1);
+    });
+
+    testWidgets('repart du début une fois terminé', (tester) async {
+      final (_, audio) = await openSound(tester);
+      await tapSound(tester, 'Écouter');
+      audio.complete();
+      await tester.pumpAndSettle();
+      await tapSound(tester, 'Écouter');
+      expect(audio.isPlaying, isTrue);
+    });
+
+    testWidgets('un second appui pendant le chargement le retient', (
+      tester,
+    ) async {
+      final (_, audio) = await openSound(tester);
+      await tester.tap(find.bySemanticsLabel('Écouter'));
+      await tester.pump();
+      await tapSound(tester, 'Mettre en pause');
+      await tester.pumpAndSettle();
+      expect(audio.isPlaying, isFalse);
+    });
+
+    testWidgets('s’arrête quand le message se referme', (tester) async {
+      final (_, audio) = await openSound(tester);
+      await tapSound(tester, 'Écouter');
+      await tester.tap(find.byTooltip('Refermer'));
+      await tester.pumpAndSettle();
+      expect(audio.isPlaying, isFalse);
+    });
+
+    testWidgets('s’arrête en arrière-plan et reprend à la demande', (
+      tester,
+    ) async {
+      Future<void> goAway() async {
+        for (final state in [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+        await tester.pump();
+      }
+
+      Future<void> comeBack() async {
+        for (final state in [
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+        await tester.pumpAndSettle();
+      }
+
+      final (_, audio) = await openSound(tester);
+      await goAway();
+      await comeBack();
+      await tapSound(tester, 'Écouter');
+      expect(audio.isPlaying, isTrue, reason: 'première écoute au retour');
+
+      await goAway();
+      expect(audio.isPlaying, isFalse);
+      await comeBack();
+      expect(audio.isPlaying, isFalse, reason: 'rien ne repart tout seul');
+      await tapSound(tester, 'Écouter');
+      expect(audio.isPlaying, isTrue);
+      await tapSound(tester, 'Mettre en pause');
+    });
+  });
+
+  group('photo', () {
+    testWidgets('est montrée entière, verticale ou horizontale', (
+      tester,
+    ) async {
+      for (final (width, height) in [(900, 1600), (1600, 900), (40, 40)]) {
+        final app = AppRobot(tester);
+        await app.open(
+          media: {'images/photo.png': await app.picture(width, height)},
+        );
+        await openSurprise(app);
+        await app.waitForPictures();
+
+        final photo = tester.getRect(find.byType(RawImage));
+        final screen = tester.getRect(find.byType(PictureView));
+        expect(photo.width / photo.height, closeTo(width / height, 0.02));
+        expect(screen.expandToInclude(photo), screen);
+      }
+    });
+
+    testWidgets('est décodée à la taille affichée', (tester) async {
+      final app = AppRobot(tester);
+      await app.open(
+        media: {'images/photo.png': await app.picture(3000, 2000)},
+      );
+      await openSurprise(app);
+      await app.waitForPictures();
+      final image = tester.widget<RawImage>(find.byType(RawImage)).image!;
+      expect(image.width, lessThanOrEqualTo(411));
+    });
+
+    testWidgets('illisible, elle laisse sa place à une autre surprise', (
+      tester,
+    ) async {
+      final app = AppRobot(tester);
+      await app.open(
+        messages: [
+          {'text': 'Me voilà'},
+        ],
+        media: {
+          for (var i = 0; i < 4; i++) 'images/$i.jpg': Uint8List.fromList([1]),
+        },
+      );
+      await openSurprise(app);
+      await app.waitForPictures();
+      expect(find.text('Me voilà'), findsOneWidget);
+    });
+
+    testWidgets('si rien n’est lisible, la surprise se referme', (
+      tester,
+    ) async {
+      final app = AppRobot(tester);
+      await app.open(
+        media: {
+          for (var i = 0; i < 3; i++) 'images/$i.jpg': Uint8List.fromList([1]),
+        },
+      );
+      await openSurprise(app);
+      await app.waitForPictures();
+      await tester.pumpAndSettle();
+      expect(find.byType(HeartIris), findsNothing);
+      await app.type('7');
+      expect(app.display.$1, '7');
+    });
+  });
+
+  group('jeu', () {
+    const game = {
+      'enabled': true,
+      'steps': [
+        {
+          'id': 'debut',
+          'question': 'On y va ?',
+          'options': [
+            {'label': 'Oui', 'next': 'fin'},
+            {'label': 'Non', 'next': 'insiste'},
+          ],
+        },
+        {
+          'id': 'insiste',
+          'question': 'Vraiment ?',
+          'options': [
+            {'label': 'Bon, oui', 'next': 'fin'},
+          ],
+        },
+        {'id': 'fin', 'text': 'En route !', 'autoCloseSeconds': 5},
+      ],
+    };
+
+    testWidgets('suit les réponses, puis se referme tout seul', (tester) async {
+      final app = AppRobot(tester);
+      await app.open(game: game);
+      await openSurprise(app);
+      await tester.tapAt(const Offset(200, 860));
+      await tester.pumpAndSettle();
+      expect(find.text('On y va ?'), findsOneWidget, reason: 'à côté');
+
+      await tester.tap(find.text('Non'));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Vraiment ?'), findsOneWidget);
+      await tester.tap(find.text('Bon, oui'));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('En route !'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(find.byType(HeartIris), findsNothing);
+    });
+
+    testWidgets('fermé avant la fin, il ne referme rien d’autre ensuite', (
+      tester,
+    ) async {
+      final app = AppRobot(tester);
+      await app.open(game: game);
+      await openSurprise(app);
+      await tester.tap(find.text('Oui'));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tapAt(const Offset(200, 860));
+      await tester.pumpAndSettle();
+      await app.press('Historique');
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 6));
+      expect(find.text('Historique'), findsOneWidget);
+    });
+  });
+
+  group('message secret', () {
+    const secret = [
+      {'text': 'Bien trouvé', 'when': '1402'},
+      {'text': 'Bonjour'},
+    ];
+
+    testWidgets('apparaît avec son résultat, sans cacher le calcul', (
+      tester,
+    ) async {
+      final app = AppRobot(tester);
+      await app.open(messages: secret);
+      await app.type('701*2');
+      expect(find.text('Bien trouvé'), findsNothing);
+      await app.type('=');
+      await tester.pumpAndSettle();
+      expect(find.text('Bien trouvé'), findsOneWidget);
+      expect(app.display.$2, 'égale 1402');
+
+      await app.type('5');
+      await tester.pumpAndSettle();
+      expect(find.text('Bien trouvé'), findsNothing);
+    });
+
+    testWidgets('s’ouvre en grand au doigt', (tester) async {
+      final app = AppRobot(tester);
+      await app.open(messages: secret);
+      await app.type('1401+1=');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bien trouvé'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HeartIris), findsOneWidget);
+    });
+
+    testWidgets('ne sort jamais au tirage', (tester) async {
+      final app = AppRobot(tester);
+      await app.open(messages: secret);
+      for (var i = 0; i < 6; i++) {
+        await openSurprise(app);
+        expect(find.text('Bonjour'), findsOneWidget);
+        await tester.tap(find.byTooltip('Refermer'));
+        await tester.pumpAndSettle();
+      }
+    });
+  });
+
+  testWidgets('sans animations, la surprise apparaît en fondu', (tester) async {
+    final app = AppRobot(tester);
+    await app.open(
+      messages: [
+        {'text': 'Coucou'},
+      ],
+      isStill: true,
+    );
+    await app.press('Une surprise');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('Coucou').hitTestable(), findsOneWidget);
+  });
+}
