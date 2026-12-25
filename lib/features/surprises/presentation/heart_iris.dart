@@ -30,10 +30,6 @@ class _HeartIrisState extends State<HeartIris> {
   /// La part de l'animation où le cœur s'épanouit, avant de s'ouvrir.
   static const _bloomEnd = 0.52;
 
-  /// À la fermeture, l'écran reste sourd jusque-là : le second appui d'un double
-  /// appui n'atteint pas la calculatrice.
-  static const _deafUntil = 0.35;
-
   /// De la place d'origine au centre de l'écran.
   late final _bloom = _curved(
     const Interval(0, _bloomEnd, curve: Curves.easeOutCubic),
@@ -69,30 +65,21 @@ class _HeartIrisState extends State<HeartIris> {
     super.dispose();
   }
 
-  bool get _isDeaf =>
-      widget.animation.status == AnimationStatus.reverse &&
-      widget.animation.value > _deafUntil;
-
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: widget.animation,
-    builder: (context, child) =>
-        AbsorbPointer(absorbing: _isDeaf, child: child),
-    child: ClipPath(
-      clipper: _HeartClipper(_bloom, _opening, widget.origin),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          _Backdrop(_bloom),
-          FadeTransition(
-            opacity: _reveal,
-            child: ScaleTransition(
-              scale: Tween<double>(begin: 0.9, end: 1).animate(_settling),
-              child: widget.child,
-            ),
+  Widget build(BuildContext context) => ClipPath(
+    clipper: _HeartClipper(_bloom, _opening, widget.origin),
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        _Backdrop(_bloom),
+        FadeTransition(
+          opacity: _reveal,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.9, end: 1).animate(_settling),
+            child: widget.child,
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }

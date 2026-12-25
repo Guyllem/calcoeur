@@ -227,20 +227,31 @@ void main() {
       }
     });
 
-    testWidgets('un double appui pour fermer n’écrit rien', (tester) async {
-      for (final delay in [40, 150, 280]) {
-        final app = AppRobot(tester);
-        await app.open(messages: messages);
-        final key = tester.getCenter(app.key('7'));
-        await openSurprise(app);
-        await tester.tapAt(key);
-        await tester.pump();
-        await tester.pump(Duration(milliseconds: delay));
-        await tester.tapAt(key);
-        await tester.pumpAndSettle();
-        expect(app.display.$1, 'Rien de saisi', reason: '$delay ms');
-      }
-    });
+    for (final isStill in [false, true]) {
+      final motion = isStill ? 'sans animation' : 'avec animation';
+      testWidgets('un double appui pour fermer n’écrit rien, $motion', (
+        tester,
+      ) async {
+        for (final delay in [40, 150, 280]) {
+          final app = AppRobot(tester);
+          await app.open(messages: messages, isStill: isStill);
+          final key = tester.getCenter(app.key('7'));
+          await openSurprise(app);
+          await tester.pump(const Duration(milliseconds: 600));
+          await tester.tapAt(key);
+          await tester.pump();
+          await tester.pump(Duration(milliseconds: delay));
+          await tester.tapAt(key);
+          await tester.pumpAndSettle();
+          expect(find.byType(HeartIris), findsNothing, reason: '$delay ms');
+          expect(app.display.$1, 'Rien de saisi', reason: '$delay ms');
+
+          await tester.pump(const Duration(milliseconds: 300));
+          await app.type('7');
+          expect(app.display.$1, '7', reason: '$delay ms');
+        }
+      });
+    }
 
     testWidgets('un appui pendant la fermeture ouvre la suivante', (
       tester,

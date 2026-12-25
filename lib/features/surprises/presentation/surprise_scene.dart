@@ -70,7 +70,9 @@ class _SurpriseSceneState extends State<_SurpriseScene> {
 
   void _close() {
     final route = ModalRoute.of(context);
-    if (route != null && route.isCurrent) Navigator.of(context).pop();
+    if (route == null || !route.isCurrent) return;
+    final navigator = Navigator.of(context)..pop();
+    _TouchShield.raise(navigator.overlay!);
   }
 
   void _closeOnTap() {
@@ -125,4 +127,49 @@ class _SurpriseSceneState extends State<_SurpriseScene> {
             ),
     );
   }
+}
+
+/// Rend l'écran sourd un court instant, animations ou pas : le second appui d'un
+/// double appui pour refermer n'atteint pas la calculatrice.
+class _TouchShield extends StatefulWidget {
+  const _TouchShield({required this.onEnd});
+
+  static const _duration = Duration(milliseconds: 300);
+
+  static void raise(OverlayState overlay) {
+    late final OverlayEntry shield;
+    shield = OverlayEntry(
+      builder: (context) => _TouchShield(
+        onEnd: () => shield
+          ..remove()
+          ..dispose(),
+      ),
+    );
+    overlay.insert(shield);
+  }
+
+  final VoidCallback onEnd;
+
+  @override
+  State<_TouchShield> createState() => _TouchShieldState();
+}
+
+class _TouchShieldState extends State<_TouchShield> {
+  late final Timer _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(_TouchShield._duration, widget.onEnd);
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      const AbsorbPointer(child: SizedBox.expand());
 }
