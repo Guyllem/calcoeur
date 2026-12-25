@@ -57,8 +57,15 @@ class Keypad extends StatelessWidget {
     double size = _functionSize,
     Color color = Velvet.ink,
     String? superscript,
+    bool isSign = false,
   }) => VelvetKey(
-    label: KeyLabel(label, superscript: superscript, size: size, color: color),
+    label: KeyLabel(
+      label,
+      superscript: superscript,
+      size: size,
+      color: color,
+      isSign: isSign,
+    ),
     tone: tone,
     semanticLabel: semanticLabel,
     onPressed: () => controller.press(token),
@@ -81,6 +88,7 @@ class Keypad extends StatelessWidget {
         tone: KeyTone.operator,
         size: _operatorSize,
         color: Velvet.lilac,
+        isSign: true,
       );
 
   @override
@@ -98,8 +106,8 @@ class Keypad extends StatelessWidget {
         onPressed: onTogglePanel,
         onCancel: onTogglePanel,
       ),
-      _key(Punctuation.open, '(', 'Ouvrir la parenthèse'),
-      _key(Punctuation.close, ')', 'Fermer la parenthèse'),
+      _key(Punctuation.open, '(', 'Ouvrir la parenthèse', isSign: true),
+      _key(Punctuation.close, ')', 'Fermer la parenthèse', isSign: true),
       VelvetKey(
         label: const StrokeIcon(StrokeGlyph.backspace, size: 27),
         tone: KeyTone.function,
@@ -148,7 +156,7 @@ class Keypad extends StatelessWidget {
       ),
       heart,
       VelvetKey(
-        label: const KeyLabel('=', size: _operatorSize),
+        label: const KeyLabel('=', size: _operatorSize, isSign: true),
         tone: KeyTone.equals,
         semanticLabel: 'Égal',
         onPressed: controller.evaluate,

@@ -7,9 +7,11 @@ import '../math/math_symbols.dart';
 double _scaled(BuildContext context, double size) =>
     MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3).scale(size);
 
-/// La ligne de base qui centre les chiffres dans une zone haute de [height].
-double _centeredBaseline(double height, double size) =>
-    height / 2 + 0.355 * size;
+/// La demi-hauteur des chiffres, en fraction du corps.
+const _digitCenter = 0.355;
+
+/// La hauteur de l'axe des opérateurs et des parenthèses, un peu plus bas.
+const _signCenter = 0.285;
 
 void _write(Canvas canvas, TextPainter text, double x, double baseline) =>
     text.paint(
@@ -32,12 +34,16 @@ class KeyLabel extends StatelessWidget {
     this.superscript,
     required this.size,
     this.color = Velvet.ink,
+    this.isSign = false,
   });
 
   final String text;
   final String? superscript;
   final double size;
   final Color color;
+
+  /// Vrai pour un signe seul, qui se centre sur son axe et non sur les chiffres.
+  final bool isSign;
 
   @override
   Widget build(BuildContext context) {
@@ -49,21 +55,29 @@ class KeyLabel extends StatelessWidget {
     };
     return CustomPaint(
       size: Size(base.width + (script?.width ?? 0), scaled * 1.1),
-      painter: _LabelPainter(base, script, scaled),
+      painter: _LabelPainter(
+        base,
+        script,
+        scaled,
+        isSign ? _signCenter : _digitCenter,
+      ),
     );
   }
 }
 
 class _LabelPainter extends CustomPainter {
-  const _LabelPainter(this.base, this.script, this.size);
+  const _LabelPainter(this.base, this.script, this.size, this.center);
 
   final TextPainter base;
   final TextPainter? script;
   final double size;
 
+  /// La distance entre la ligne de base et le milieu du signe.
+  final double center;
+
   @override
   void paint(Canvas canvas, Size area) {
-    final baseline = _centeredBaseline(area.height, size);
+    final baseline = area.height / 2 + center * size;
     _write(canvas, base, 0, baseline);
     if (script case final script?) {
       _write(canvas, script, base.width, baseline - 0.36 * size);
@@ -72,7 +86,9 @@ class _LabelPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LabelPainter oldDelegate) =>
-      oldDelegate.base != base || oldDelegate.script != script;
+      oldDelegate.base != base ||
+      oldDelegate.script != script ||
+      oldDelegate.center != center;
 }
 
 /// Un radical seul, avec son indice, tracé comme dans les expressions.
@@ -111,7 +127,7 @@ class _RadicalPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size area) {
-    final baseline = _centeredBaseline(area.height, size);
+    final baseline = area.height / 2 + _digitCenter * size;
     canvas.drawPath(
       MathSymbols.radical(
         left: 0.08 * size,
