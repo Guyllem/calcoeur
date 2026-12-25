@@ -396,6 +396,38 @@ void main() {
       expect(find.text('Me voilà'), findsOneWidget);
     });
 
+    testWidgets('illisible, elle n’écarte pas les photos valides', (
+      tester,
+    ) async {
+      final app = AppRobot(tester);
+      final valid = {
+        for (var i = 1; i <= 3; i++) 'images/$i.png': await app.picture(i, 9),
+      };
+      await app.open(
+        messages: [
+          {'text': 'Un mot'},
+        ],
+        media: {
+          ...valid,
+          for (var i = 4; i < 10; i++) 'images/$i.jpg': Uint8List.fromList([1]),
+        },
+      );
+      final widths = <int>{};
+      for (var i = 0; i <= valid.length; i++) {
+        await openSurprise(app);
+        await app.waitForPictures();
+        await tester.pumpAndSettle();
+        for (final image in tester.widgetList<RawImage>(
+          find.byType(RawImage),
+        )) {
+          widths.add(image.image!.width);
+        }
+        await tester.tap(find.byTooltip('Refermer'));
+        await tester.pumpAndSettle();
+      }
+      expect(widths, {1, 2, 3});
+    });
+
     testWidgets('si rien n’est lisible, la surprise se referme', (
       tester,
     ) async {

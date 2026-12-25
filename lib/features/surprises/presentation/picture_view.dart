@@ -20,23 +20,22 @@ class _PictureViewState extends State<PictureView> {
   static const _padding = EdgeInsets.fromLTRB(18, 60, 18, 32);
 
   ImageProvider? _provider;
+  bool _isBroken = false;
 
-  @override
-  void didUpdateWidget(PictureView oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.picture.asset != widget.picture.asset) _release();
-  }
-
-  /// Rend la mémoire de l'image : elles sont vues une seule fois par tour.
-  void _release() {
-    _provider?.evict();
-    _provider = null;
-  }
-
+  /// Rend la mémoire de l'image : elle ne reviendra pas de sitôt.
   @override
   void dispose() {
-    _release();
+    _provider?.evict();
     super.dispose();
+  }
+
+  /// Signale l'échec une seule fois, même si l'image se redessine.
+  void _reportBroken() {
+    if (_isBroken) return;
+    _isBroken = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onBroken();
+    });
   }
 
   @override
@@ -75,9 +74,7 @@ class _PictureViewState extends State<PictureView> {
                   ),
                 ),
             errorBuilder: (context, _, _) {
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted) widget.onBroken();
-              });
+              _reportBroken();
               return const SizedBox.shrink();
             },
           ),

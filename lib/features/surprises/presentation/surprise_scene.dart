@@ -67,7 +67,11 @@ class _SurpriseSceneState extends State<_SurpriseScene> {
     final surprise = _surprise;
     final content = switch (surprise) {
       MessageSurprise() => MessageView(surprise),
-      PictureSurprise() => PictureView(surprise, onBroken: _replace),
+      PictureSurprise() => PictureView(
+        surprise,
+        key: ValueKey(surprise.id),
+        onBroken: _replace,
+      ),
       GameSurprise(:final game) => GameView(game, onDone: _close),
     };
     return Material(
