@@ -29,13 +29,24 @@ void main() {
     ValueToken(Decimal.tryParse('0.25')!),
   ];
 
-  /// Appuie au hasard, en déplaçant ou en effaçant parfois.
-  Entry typeAtRandom(Random random) {
+  /// Les touches qui composent un nombre, ou en séparent deux.
+  const numberKeys = <Token>[
+    DigitToken(0),
+    DigitToken(7),
+    Punctuation.comma,
+    Punctuation.exponent,
+    Operator.minus,
+    Operator.times,
+  ];
+
+  /// Appuie au hasard, en déplaçant ou en effaçant souvent.
+  Entry typeAtRandom(Random random, List<Token> keys) {
     var entry = const Entry.empty();
-    for (var i = 0; i < 1 + random.nextInt(14); i++) {
+    final length = 1 + random.nextInt(18);
+    for (var i = 0; i < length; i++) {
       entry = switch (random.nextInt(12)) {
-        0 => entry.erase(),
-        1 => entry.moveCaret(random.nextInt(entry.tokens.length + 1)),
+        0 || 1 => entry.erase(),
+        2 || 3 => entry.moveCaret(random.nextInt(entry.tokens.length + 1)),
         _ => entry.insert(keys[random.nextInt(keys.length)]),
       };
     }
@@ -46,7 +57,7 @@ void main() {
     test('tient bon devant 500 saisies au hasard ($seed)', () {
       final random = Random(seed);
       for (var i = 0; i < 500; i++) {
-        final entry = typeAtRandom(random);
+        final entry = typeAtRandom(random, i.isEven ? keys : numberKeys);
         if (entry.isEmpty) continue;
         final node = parseExpression(entry.tokens);
         final outcome = Evaluator(AngleUnit.degrees).run(node);

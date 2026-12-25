@@ -91,7 +91,7 @@ extension TokenRole on Token {
   bool get startsOperand => switch (this) {
     DigitToken() || ValueToken() || Constant() => true,
     MathFunction() || Prefix() => true,
-    Punctuation.comma || Punctuation.open => true,
+    Punctuation.comma || Punctuation.exponent || Punctuation.open => true,
     Operator() || Postfix() || Punctuation() => false,
   };
 

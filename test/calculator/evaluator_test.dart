@@ -1,5 +1,6 @@
 import 'package:calcoeur/features/calculator/domain/angle_unit.dart';
 import 'package:calcoeur/features/calculator/domain/calc_error.dart';
+import 'package:calcoeur/features/calculator/domain/entry.dart';
 import 'package:calcoeur/features/calculator/domain/evaluator.dart';
 import 'package:calcoeur/features/calculator/domain/expression_parser.dart';
 import 'package:calcoeur/features/calculator/domain/expression_text.dart';
@@ -156,6 +157,33 @@ void main() {
       ]);
       final outcome = Evaluator(AngleUnit.degrees).run(node) as Failure;
       expect(outcome.error, CalcError.incomplete);
+    });
+
+    for (final (text, operator, welded) in const [
+      ('2E3×4E5', 3, '2E34E5'),
+      ('1,5×2,5', 3, '1,52,5'),
+      ('2E3×4,5', 3, '2E34,5'),
+      ('2E−3×4E−5', 4, '2E−34E−5'),
+    ]) {
+      test('sans son opérateur, $text attend une correction', () {
+        final entry = const Entry.empty()
+            .insertAll(readText(text)!)
+            .moveCaret(operator + 1)
+            .erase();
+        final node = parseExpression(entry.tokens);
+        final outcome = Evaluator(AngleUnit.degrees).run(node) as Failure;
+        expect(outcome.error, CalcError.incomplete);
+        expect((outcome.start, outcome.end), (0, entry.tokens.length));
+        expect(writeText(node), welded);
+      });
+    }
+
+    test('un exposant de dix sans nombre devant est incomplet', () {
+      const tokens = <Token>[Constant.pi, Punctuation.exponent, DigitToken(5)];
+      final outcome =
+          Evaluator(AngleUnit.degrees).run(parseExpression(tokens)) as Failure;
+      expect(outcome.error, CalcError.incomplete);
+      expect((outcome.start, outcome.end), (1, 3));
     });
 
     test('désigne la partie fautive', () {

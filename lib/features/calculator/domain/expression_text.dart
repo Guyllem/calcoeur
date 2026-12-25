@@ -42,7 +42,7 @@ String writeText(Node node) => _write(node).trim();
 String _write(Node node) => switch (node) {
   MissingNode() => '',
   NumberNode(:final source) =>
-    source.replaceFirst('.', ',').replaceFirst('e', 'E').replaceFirst('-', '−'),
+    source.replaceAll('.', ',').replaceAll('e', 'E').replaceAll('-', '−'),
   ValueNode(:final value) when value.isNegative =>
     '(${NumberText.of(value).plain.replaceAll('-', '−')})',
   ValueNode(:final value) => NumberText.of(value).plain.replaceFirst('-', '−'),

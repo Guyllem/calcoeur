@@ -38,13 +38,13 @@ String speakExpression(Node node) => _speak(node).replaceAll(' ,', ',').trim();
 
 String _speakNumber(String plain) => plain
     .replaceFirst(RegExp('^-'), 'moins ')
-    .replaceFirst('E-', 'E moins ')
-    .replaceFirst(RegExp('E ?'), ' fois 10 puissance ');
+    .replaceAll('E-', 'E moins ')
+    .replaceAll(RegExp('E ?'), ' fois 10 puissance ');
 
 String _speak(Node node) => switch (node) {
   MissingNode() => '',
   NumberNode(:final source) => _speakNumber(
-    source.replaceFirst('.', ',').replaceFirst('e', 'E'),
+    source.replaceAll('.', ',').replaceAll('e', 'E'),
   ),
   ValueNode(:final value) => speakResult(NumberText.of(value)),
   ConstantNode(:final constant) => constant == Constant.pi ? 'pi' : 'e',

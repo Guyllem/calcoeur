@@ -149,26 +149,29 @@ final class _Parser {
     }
   }
 
-  /// Un nombre, écrit en notation machine : une seule virgule, un seul exposant.
+  /// Un nombre, écrit en notation machine.
+  ///
+  /// Effacer un opérateur peut en souder deux, avec deux virgules ou deux
+  /// exposants : tout est gardé, et le calcul le dira incomplet.
   Node _number() {
     final start = _index;
     final source = StringBuffer();
-    _digits(source);
-    if (_accept(Punctuation.comma)) {
-      source.write('.');
-      _digits(source);
-    }
-    if (_accept(Punctuation.exponent)) {
-      source.write('e');
-      if (_accept(Operator.minus)) source.write('-');
-      _digits(source);
-    }
-    return NumberNode(start, _index, source.toString());
-  }
-
-  void _digits(StringBuffer source) {
-    for (var token = _next; token is DigitToken; _index++, token = _next) {
-      source.write(token.digit);
+    while (true) {
+      final token = _next;
+      if (token is DigitToken) {
+        source.write(token.digit);
+      } else if (token == Punctuation.comma) {
+        source.write('.');
+      } else if (token == Punctuation.exponent) {
+        source.write('e');
+      } else if (token == Operator.minus &&
+          _index > start &&
+          _tokens[_index - 1] == Punctuation.exponent) {
+        source.write('-');
+      } else {
+        return NumberNode(start, _index, source.toString());
+      }
+      _index++;
     }
   }
 
