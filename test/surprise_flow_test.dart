@@ -336,6 +336,7 @@ void main() {
           'options': [
             {'label': 'Oui', 'next': 'fin'},
             {'label': 'Non', 'next': 'insiste'},
+            {'label': 'Peut-être', 'next': 'fin'},
           ],
         },
         {
@@ -366,6 +367,25 @@ void main() {
 
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
+      expect(find.byType(HeartIris), findsNothing);
+    });
+
+    testWidgets('deux appuis rapides sur une réponse comptent pour un', (
+      tester,
+    ) async {
+      final app = AppRobot(tester);
+      await app.open(game: game);
+      await openSurprise(app);
+      final answer = tester.getCenter(find.text('Peut-être'));
+      await tester.tapAt(answer);
+      await tester.pump(const Duration(milliseconds: 40));
+      await tester.tapAt(answer);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('En route !'), findsOneWidget);
+
+      await tester.tapAt(const Offset(200, 860));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 6));
       expect(find.byType(HeartIris), findsNothing);
     });
 

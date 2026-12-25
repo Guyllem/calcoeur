@@ -36,7 +36,7 @@ class _GameViewState extends State<GameView> {
 
   void _closeLater() {
     if (_step.autoClose case final delay? when _step.isFinal) {
-      _closing = Timer(delay, widget.onDone);
+      _closing ??= Timer(delay, widget.onDone);
     }
   }
 
