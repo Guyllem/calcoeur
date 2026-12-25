@@ -20,28 +20,40 @@ class GameView extends StatefulWidget {
 }
 
 class _GameViewState extends State<GameView> {
+  /// Le temps de voir arriver une étape : le second appui d'un double appui ne
+  /// compte pas.
+  static const _arrival = Duration(milliseconds: 400);
+
   late GameStep _step = widget.game.start;
+  Timer? _arriving;
   Timer? _closing;
 
   @override
   void initState() {
     super.initState();
-    _closeLater();
+    _arrive();
+  }
+
+  void _arrive() {
+    _arriving = Timer(_arrival, () => _arriving = null);
+    if (_step.autoClose case final delay? when _step.isFinal) {
+      _closing = Timer(delay, widget.onDone);
+    }
   }
 
   void _answer(GameOption option) {
+    if (_arriving != null) return;
     setState(() => _step = widget.game.stepAfter(option));
-    _closeLater();
+    _arrive();
   }
 
-  void _closeLater() {
-    if (_step.autoClose case final delay? when _step.isFinal) {
-      _closing ??= Timer(delay, widget.onDone);
-    }
+  void _finish() {
+    if (_arriving == null) widget.onDone();
   }
 
   @override
   void dispose() {
+    _arriving?.cancel();
     _closing?.cancel();
     super.dispose();
   }
@@ -49,7 +61,7 @@ class _GameViewState extends State<GameView> {
   @override
   Widget build(BuildContext context) => GestureDetector(
     behavior: HitTestBehavior.opaque,
-    onTap: _step.isFinal ? widget.onDone : null,
+    onTap: _step.isFinal ? _finish : null,
     child: Center(
       child: AnimatedSwitcher(
         duration: Duration(

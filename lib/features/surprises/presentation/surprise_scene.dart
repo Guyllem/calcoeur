@@ -49,11 +49,32 @@ class _SurpriseScene extends StatefulWidget {
 }
 
 class _SurpriseSceneState extends State<_SurpriseScene> {
+  /// Le temps de découvrir la surprise : d'ici là, le second appui d'un double
+  /// appui sur le cœur ne la referme pas.
+  static const _arrival = Duration(milliseconds: 600);
+
   late Surprise _surprise = widget.surprise;
+  Timer? _arriving;
+
+  @override
+  void initState() {
+    super.initState();
+    _arriving = Timer(_arrival, () => _arriving = null);
+  }
+
+  @override
+  void dispose() {
+    _arriving?.cancel();
+    super.dispose();
+  }
 
   void _close() {
     final route = ModalRoute.of(context);
     if (route != null && route.isCurrent) Navigator.of(context).pop();
+  }
+
+  void _closeOnTap() {
+    if (_arriving == null) _close();
   }
 
   Future<void> _replace() async {
@@ -81,7 +102,7 @@ class _SurpriseSceneState extends State<_SurpriseScene> {
           : GestureDetector(
               behavior: HitTestBehavior.opaque,
               excludeFromSemantics: true,
-              onTap: _close,
+              onTap: _closeOnTap,
               child: SafeArea(
                 child: Stack(
                   children: [

@@ -72,6 +72,26 @@ void main() {
       expect(find.byType(HeartIris), findsOneWidget);
     });
 
+    testWidgets('un double appui sur le cœur ne la referme pas aussitôt', (
+      tester,
+    ) async {
+      for (final delay in [80, 300, 590]) {
+        final app = AppRobot(tester);
+        await app.open(
+          messages: [
+            {'text': 'Coucou'},
+          ],
+        );
+        final heart = tester.getCenter(app.key('Une surprise'));
+        await tester.tapAt(heart);
+        await tester.pump();
+        await tester.pump(Duration(milliseconds: delay));
+        await tester.tapAt(heart);
+        await tester.pumpAndSettle();
+        expect(find.text('Coucou'), findsOneWidget, reason: '$delay ms');
+      }
+    });
+
     testWidgets('très long, il défile au lieu de déborder', (tester) async {
       final app = AppRobot(tester);
       await app.open(
@@ -490,23 +510,44 @@ void main() {
       expect(find.byType(HeartIris), findsNothing);
     });
 
-    testWidgets('deux appuis rapides sur une réponse comptent pour un', (
-      tester,
-    ) async {
-      final app = AppRobot(tester);
-      await app.open(game: game);
-      await openSurprise(app);
-      final answer = tester.getCenter(find.text('Peut-être'));
-      await tester.tapAt(answer);
-      await tester.pump(const Duration(milliseconds: 40));
-      await tester.tapAt(answer);
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text('En route !'), findsOneWidget);
+    testWidgets('un double appui ne répond qu’à une question', (tester) async {
+      for (final isStill in [false, true]) {
+        final app = AppRobot(tester);
+        await app.open(game: game, isStill: isStill);
+        await openSurprise(app);
+        await tester.pump(const Duration(milliseconds: 400));
+        final no = tester.getCenter(find.text('Non'));
+        await tester.tapAt(no);
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 40));
+          for (final answer in ['Bon, oui', 'Non']) {
+            if (tester.any(find.text(answer))) {
+              await tester.tapAt(tester.getCenter(find.text(answer).last));
+            }
+          }
+        }
+        await tester.pumpAndSettle();
+        expect(find.text('Vraiment ?'), findsOneWidget);
+      }
+    });
 
-      await tester.tapAt(const Offset(200, 860));
-      await tester.pumpAndSettle();
-      await tester.pump(const Duration(seconds: 6));
-      expect(find.byType(HeartIris), findsNothing);
+    testWidgets('un double appui laisse lire la fin', (tester) async {
+      for (final delay in [60, 150, 250, 340]) {
+        final app = AppRobot(tester);
+        await app.open(game: game);
+        await openSurprise(app);
+        final yes = tester.getCenter(find.text('Oui'));
+        await tester.tapAt(yes);
+        await tester.pump(Duration(milliseconds: delay));
+        await tester.tapAt(yes);
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.text('En route !'), findsOneWidget, reason: '$delay ms');
+
+        await tester.tapAt(yes);
+        await tester.pumpAndSettle();
+        expect(find.byType(HeartIris), findsNothing, reason: '$delay ms');
+        await tester.pump(const Duration(seconds: 6));
+      }
     });
 
     testWidgets('fermé avant la fin, il ne referme rien d’autre ensuite', (
