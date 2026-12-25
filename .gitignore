@@ -16,15 +16,13 @@
 .DS_Store
 .idea/
 
-# Contenus personnels : ils restent sur la machine de la personne qui offre l'app
-/assets/personalization/app.json
-/assets/personalization/icon.png
-/assets/personalization/messages.json
-/assets/personalization/game.json
-/assets/personalization/images/*
-/assets/personalization/gifs/*
-/assets/personalization/audio/*
+# Contenus personnels : tout ce dossier reste sur la machine de la personne qui
+# offre l'app, sauf les exemples et le guide
+/assets/personalization/**
+!/assets/personalization/*/
 !/assets/personalization/*/.gitkeep
+!/assets/personalization/*.example.json
+!/assets/personalization/README.md
 
 # Notes de travail
 docs/superpowers/
