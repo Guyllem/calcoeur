@@ -10,7 +10,7 @@ import '../domain/game.dart';
 import 'message_view.dart';
 import 'whole_words_text.dart';
 
-/// Le mini-jeu, une étape à la fois. Il se referme seul à la fin.
+/// Le mini-jeu, une étape à la fois. À la fin, il peut se refermer seul.
 class GameView extends StatefulWidget {
   const GameView(this.game, {super.key, required this.onDone});
 
@@ -26,30 +26,10 @@ class _GameViewState extends State<GameView> {
   static const _arrival = Duration(milliseconds: 400);
 
   late GameStep _step = widget.game.start;
-  Timer? _closing;
-
-  @override
-  void initState() {
-    super.initState();
-    _closeLater();
-  }
 
   void _answer(GameOption option) {
     TouchShield.raise(context, duration: _arrival);
     setState(() => _step = widget.game.stepAfter(option));
-    _closeLater();
-  }
-
-  void _closeLater() {
-    if (_step.autoClose case final delay? when _step.isFinal) {
-      _closing = Timer(delay, widget.onDone);
-    }
-  }
-
-  @override
-  void dispose() {
-    _closing?.cancel();
-    super.dispose();
   }
 
   @override
@@ -125,7 +105,7 @@ class _StepView extends StatelessWidget {
             ),
           )
         else if (step.autoClose case final delay?)
-          _Countdown(delay),
+          _Countdown(delay, onDone: onDone),
       ],
     ),
   );
@@ -174,30 +154,57 @@ class _AnswerKey extends StatelessWidget {
   );
 }
 
-/// Un cœur qui se vide pendant le temps qui reste.
-class _Countdown extends StatelessWidget {
-  const _Countdown(this.delay);
-
-  static const _size = 40.0;
+/// Un cœur qui se vide en [delay], puis appelle [onDone].
+class _Countdown extends StatefulWidget {
+  const _Countdown(this.delay, {required this.onDone});
 
   final Duration delay;
+  final VoidCallback onDone;
 
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder(
-    tween: Tween<double>(begin: 1, end: 0),
-    duration: delay,
-    builder: (context, remaining, _) => Stack(
-      alignment: Alignment.bottomCenter,
-      children: [
-        const HeartIcon(size: _size, color: Velvet.mauve),
-        ClipRect(
-          child: Align(
+  State<_Countdown> createState() => _CountdownState();
+}
+
+class _CountdownState extends State<_Countdown>
+    with SingleTickerProviderStateMixin {
+  static const _size = 40.0;
+
+  /// Le temps qui reste, exact même quand le téléphone réduit les animations.
+  late final _remaining = AnimationController(
+    vsync: this,
+    duration: widget.delay,
+    value: 1,
+    animationBehavior: AnimationBehavior.preserve,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_remaining.reverse().then((_) => widget.onDone()));
+  }
+
+  @override
+  void dispose() {
+    _remaining.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    alignment: Alignment.bottomCenter,
+    children: [
+      const HeartIcon(size: _size, color: Velvet.mauve),
+      ClipRect(
+        child: AnimatedBuilder(
+          animation: _remaining,
+          builder: (context, heart) => Align(
             alignment: Alignment.bottomCenter,
-            heightFactor: remaining,
-            child: const HeartIcon(size: _size),
+            heightFactor: _remaining.value,
+            child: heart,
           ),
+          child: const HeartIcon(size: _size),
         ),
-      ],
-    ),
+      ),
+    ],
   );
 }

@@ -549,6 +549,28 @@ void main() {
       expect(find.byType(HeartIris), findsNothing);
     });
 
+    testWidgets('le cœur se vide au rythme du temps qui reste', (tester) async {
+      final heart = find.byWidgetPredicate(
+        (widget) => widget is Align && widget.heightFactor != null,
+      );
+      for (final isStill in [false, true]) {
+        final app = AppRobot(tester);
+        await app.open(game: game, isStill: isStill);
+        await openSurprise(app);
+        await tester.pump(const Duration(milliseconds: 600));
+        await tester.tap(find.text('Oui'));
+        await tester.pump();
+        for (final (seconds, left) in [(1, 0.8), (3, 0.2)]) {
+          await tester.pump(Duration(seconds: seconds));
+          final shown = tester.widget<Align>(heart).heightFactor;
+          expect(shown, closeTo(left, 0.02), reason: 'sans animation $isStill');
+        }
+        await tester.pump(const Duration(milliseconds: 1100));
+        await tester.pumpAndSettle();
+        expect(find.byType(HeartIris), findsNothing);
+      }
+    });
+
     testWidgets('un double appui ne répond qu’à une question', (tester) async {
       for (final isStill in [false, true]) {
         final app = AppRobot(tester);
