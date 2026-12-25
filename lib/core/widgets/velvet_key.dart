@@ -24,10 +24,10 @@ enum KeyTone {
 
 /// Une touche mate, qui agit dès que le doigt se pose.
 ///
-/// Agir au contact garde le bon ordre quand deux pouces se chevauchent. Si le
-/// système reprend le geste (retour, accueil), [onCancel] défait l'appui. Une
-/// touche qui ouvre autre chose attend plutôt le relâchement
-/// ([actsOnRelease]).
+/// Agir au contact garde le bon ordre quand deux pouces se chevauchent, et
+/// compte deux doigts qui se relaient sur la même touche. Si le système reprend
+/// le geste (retour, accueil, capture), [onCancel] défait l'appui. Une touche qui
+/// ouvre autre chose attend plutôt le relâchement ([actsOnRelease]).
 class VelvetKey extends StatefulWidget {
   const VelvetKey({
     super.key,
@@ -77,7 +77,8 @@ class _VelvetKeyState extends State<VelvetKey> {
   static const _holdDelay = Duration(milliseconds: 380);
   static const _holdInterval = Duration(milliseconds: 55);
 
-  int? _pointer;
+  /// Les doigts posés sur la touche.
+  final _fingers = <int>{};
   Offset _start = Offset.zero;
   Timer? _hold;
 
@@ -87,11 +88,12 @@ class _VelvetKeyState extends State<VelvetKey> {
   }
 
   void _down(PointerDownEvent event) {
-    if (_pointer != null || !widget.enabled) return;
-    setState(() => _pointer = event.pointer);
+    if (!widget.enabled || widget.actsOnRelease && _fingers.isNotEmpty) return;
+    setState(() => _fingers.add(event.pointer));
     _start = event.position;
     if (!widget.actsOnRelease) _press();
     if (widget.onHold == null) return;
+    _hold?.cancel();
     _hold = Timer(
       widget.actsOnRelease ? kLongPressTimeout : _holdDelay,
       _repeat,
@@ -100,7 +102,7 @@ class _VelvetKeyState extends State<VelvetKey> {
 
   void _repeat() {
     // L'appui long a servi : le relâchement ne compte plus.
-    if (widget.actsOnRelease) setState(() => _pointer = null);
+    if (widget.actsOnRelease) setState(_fingers.clear);
     if (!widget.onHold!()) return;
     unawaited(HapticFeedback.selectionClick());
     _hold = Timer(_holdInterval, _repeat);
@@ -108,21 +110,28 @@ class _VelvetKeyState extends State<VelvetKey> {
 
   /// Un doigt qui glisse fait défiler la page : il n'appuie plus.
   void _move(PointerMoveEvent event) {
-    if (event.pointer != _pointer || !widget.actsOnRelease) return;
-    if ((event.position - _start).distance <= kTouchSlop) return;
-    _hold?.cancel();
-    setState(() => _pointer = null);
+    if (!widget.actsOnRelease) return;
+    if ((event.position - _start).distance > kTouchSlop) _lift(event);
   }
 
-  void _release(PointerEvent event) {
-    if (event.pointer != _pointer) return;
-    _hold?.cancel();
-    setState(() => _pointer = null);
-    if (event is PointerCancelEvent) {
-      widget.onCancel?.call();
-    } else if (widget.actsOnRelease) {
-      _press();
-    }
+  void _release(PointerUpEvent event) {
+    if (_lift(event) && widget.actsOnRelease) _press();
+  }
+
+  /// Ouvrir une page annule aussi les doigts encore posés : ces appuis-là
+  /// étaient voulus.
+  void _cancel(PointerCancelEvent event) {
+    if (!_lift(event)) return;
+    if (ModalRoute.isCurrentOf(context) ?? true) widget.onCancel?.call();
+  }
+
+  /// Oublie un doigt, ou rend `false` s'il n'était pas posé ici. La touche a pu
+  /// disparaître dessous.
+  bool _lift(PointerEvent event) {
+    if (!mounted || !_fingers.contains(event.pointer)) return false;
+    setState(() => _fingers.remove(event.pointer));
+    if (_fingers.isEmpty) _hold?.cancel();
+    return true;
   }
 
   @override
@@ -133,7 +142,7 @@ class _VelvetKeyState extends State<VelvetKey> {
 
   @override
   Widget build(BuildContext context) {
-    final isPressed = _pointer != null;
+    final isPressed = _fingers.isNotEmpty;
     final color = widget.tone.color;
     return Semantics(
       button: true,
@@ -149,7 +158,7 @@ class _VelvetKeyState extends State<VelvetKey> {
         onPointerDown: _down,
         onPointerMove: _move,
         onPointerUp: _release,
-        onPointerCancel: _release,
+        onPointerCancel: _cancel,
         child: AnimatedContainer(
           duration: Duration(milliseconds: isPressed ? 40 : 260),
           curve: Curves.easeOutCubic,
