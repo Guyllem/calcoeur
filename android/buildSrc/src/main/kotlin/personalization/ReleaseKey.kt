@@ -38,12 +38,22 @@ class ReleaseKey private constructor(
     companion object {
         private val FIELDS = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
 
+        /** Dit quelle clé signe l'app : une erreur ne se verrait qu'à la mise à jour, des mois plus tard. */
+        fun describe(key: ReleaseKey?): String = when (key) {
+            null -> "App signée avec la clé de test de cet ordinateur : elle seule pourra la mettre à jour."
+            else -> "App signée avec votre clé « ${key.alias} » : elle seule pourra la mettre à jour."
+        }.forConsole()
+
         /** Lit la clé décrite par [properties], ou rend `null` si ce fichier n'existe pas. */
         fun from(properties: File): ReleaseKey? {
-            if (!properties.isFile) return null
+            if (!properties.isFile) {
+                val misnamed = properties.absoluteFile.parentFile.list().orEmpty().find { it.startsWith(properties.name) }
+                if (misnamed != null) fail("renommez « $misnamed » en ${properties.name}. $HIDDEN_EXTENSIONS")
+                return null
+            }
             val values = Properties()
             try {
-                properties.reader().use(values::load)
+                values.load(properties.readText().removePrefix("\uFEFF").reader())
             } catch (_: IllegalArgumentException) {
                 fail("écrivez les chemins avec des « / » plutôt que des « \\ »")
             }

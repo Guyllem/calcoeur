@@ -55,3 +55,7 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+tasks.configureEach {
+    if (name == "packageRelease") doLast { logger.quiet(ReleaseKey.describe(releaseKey)) }
+}

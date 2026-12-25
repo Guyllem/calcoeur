@@ -37,6 +37,28 @@ class ReleaseKeyTest {
     }
 
     @Test
+    fun `repere un key_properties mal nomme`() {
+        folder.resolve("key.properties.txt").writeText("storeFile=cadeau.jks")
+        assertProblem("key.properties.txt", "renommez")
+    }
+
+    @Test
+    fun `tolere une marque d'ordre`() {
+        createKeyStore()
+        describe("cadeau.jks", "secret", "cadeau", "secret")
+        properties.writeText("\uFEFF" + properties.readText())
+        assertNotNull(ReleaseKey.from(properties))
+    }
+
+    @Test
+    fun `dit quelle cle signe l'app`() {
+        createKeyStore()
+        describe("cadeau.jks", "secret", "cadeau", "secret")
+        assertContains(ReleaseKey.describe(ReleaseKey.from(properties)), "votre clé « cadeau »")
+        assertContains(ReleaseKey.describe(null), "clé de test")
+    }
+
+    @Test
     fun `nomme tout ce qui manque`() {
         properties.writeText("storeFile=cadeau.jks\nstorePassword=\nkeyAlias=cadeau\n")
 
