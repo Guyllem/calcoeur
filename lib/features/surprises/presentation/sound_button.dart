@@ -1,0 +1,179 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+import '../../../core/theme/velvet.dart';
+import '../../../core/widgets/stroke_icon.dart';
+
+/// Lit et met en pause le son d'un message.
+///
+/// Le son s'arrête dès que le message se referme et quand l'app passe en
+/// arrière-plan.
+class SoundButton extends StatefulWidget {
+  const SoundButton(this.asset, {super.key});
+
+  final String asset;
+
+  @override
+  State<SoundButton> createState() => _SoundButtonState();
+}
+
+class _SoundButtonState extends State<SoundButton> {
+  static const _size = 84.0;
+
+  final _player = AudioPlayer();
+  final _progress = ValueNotifier<double>(0);
+  late final AppLifecycleListener _lifecycle;
+  late final List<StreamSubscription<void>> _subscriptions;
+  Animation<double>? _route;
+
+  /// Ce que la personne a demandé, sans attendre la réponse du lecteur.
+  bool _isPlaying = false;
+  bool _isBroken = false;
+  Duration _duration = Duration.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onHide: _pause);
+    _subscriptions = [
+      _player.onDurationChanged.listen((duration) => _duration = duration),
+      _player.onPositionChanged.listen(_follow),
+      _player.onPlayerComplete.listen((_) => _rewind()),
+    ];
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route?.removeStatusListener(_stopWhenClosing);
+    _route = ModalRoute.of(context)?.animation
+      ?..addStatusListener(_stopWhenClosing);
+  }
+
+  @override
+  void dispose() {
+    _route?.removeStatusListener(_stopWhenClosing);
+    for (final subscription in _subscriptions) {
+      unawaited(subscription.cancel());
+    }
+    _lifecycle.dispose();
+    _progress.dispose();
+    _player.dispose().ignore();
+    super.dispose();
+  }
+
+  void _stopWhenClosing(AnimationStatus status) {
+    if (status == AnimationStatus.reverse) _pause();
+  }
+
+  void _follow(Duration position) {
+    if (!_isPlaying || _duration == Duration.zero) return;
+    _progress.value = position.inMilliseconds / _duration.inMilliseconds;
+  }
+
+  void _rewind() {
+    _progress.value = 0;
+    setState(() => _isPlaying = false);
+  }
+
+  void _toggle() {
+    unawaited(HapticFeedback.lightImpact());
+    _isPlaying ? _pause() : unawaited(_play());
+  }
+
+  void _pause() {
+    if (!_isPlaying) return;
+    setState(() => _isPlaying = false);
+    _player.pause().ignore();
+  }
+
+  Future<void> _play() async {
+    setState(() => _isPlaying = true);
+    try {
+      _player.source == null ? await _load() : await _player.resume();
+    } catch (_) {
+      if (mounted) setState(() => _isBroken = true);
+    }
+  }
+
+  /// Lit le son en mémoire : ni copie sur le disque, ni souci de nom de fichier.
+  Future<void> _load() async {
+    final sound = await DefaultAssetBundle.of(context).load(widget.asset);
+    if (!mounted || !_isPlaying) return;
+    await _player.play(
+      BytesSource(Uint8List.sublistView(sound)),
+      ctx: AudioContext(
+        android: const AudioContextAndroid(
+          audioFocus: AndroidAudioFocus.gainTransient,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isBroken) {
+      return Text(
+        'Le son n’a pas voulu se lancer.',
+        style: Velvet.text(16, color: Velvet.mist),
+      );
+    }
+    return Semantics(
+      button: true,
+      label: _isPlaying ? 'Mettre en pause' : 'Écouter',
+      excludeSemantics: true,
+      onTap: _toggle,
+      child: GestureDetector(
+        onTap: _toggle,
+        child: CustomPaint(
+          foregroundPainter: _ProgressPainter(_progress),
+          child: Container(
+            width: _size,
+            height: _size,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: Velvet.mauve,
+              shape: BoxShape.circle,
+            ),
+            child: StrokeIcon(
+              _isPlaying ? StrokeGlyph.pause : StrokeGlyph.play,
+              size: 36,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// L'avancée de la lecture, autour du bouton.
+class _ProgressPainter extends CustomPainter {
+  const _ProgressPainter(this.progress) : super(repaint: progress);
+
+  static const _width = 4.0;
+
+  final ValueNotifier<double> progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (progress.value == 0) return;
+    canvas.drawArc(
+      (Offset.zero & size).deflate(_width / 2),
+      -math.pi / 2,
+      2 * math.pi * progress.value.clamp(0, 1),
+      false,
+      Paint()
+        ..color = Velvet.rose
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = _width
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ProgressPainter oldDelegate) => false;
+}
