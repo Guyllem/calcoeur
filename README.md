@@ -49,6 +49,9 @@ première fois, surtout en téléchargements, et environ 15 Go libres.
 
 ### 1. Installer les outils, une seule fois
 
+Créez d’abord un dossier `outils` : `C:\outils` sous Windows, `outils` dans votre
+dossier personnel sous macOS.
+
 1. **Git.** Sous Windows, installez [Git](https://git-scm.com/downloads/win) en
    gardant les choix proposés. Sous macOS, ouvrez le Terminal et tapez
    `xcode-select --install`.
@@ -59,27 +62,35 @@ première fois, surtout en téléchargements, et environ 15 Go libres.
    **Android SDK Command-line Tools** et validez avec **Apply**.
 3. **Flutter 3.47.2**, la version avec laquelle l’app est testée. Téléchargez-la
    pour
-   [Windows](https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.47.2-stable.zip)
+   [Windows](https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.47.2-stable.zip),
+   [Mac à puce Apple](https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/flutter_macos_arm64_3.47.2-stable.zip)
    ou
-   [macOS (puce Apple)](https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/flutter_macos_arm64_3.47.2-stable.zip),
-   puis décompressez l’archive dans un dossier dont le chemin n’a **ni espace ni
-   accent**, comme `C:\outils`.
+   [Mac Intel](https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/flutter_macos_3.47.2-stable.zip),
+   puis décompressez l’archive dans `outils`. Vous obtenez un dossier `flutter`.
 
 ### 2. Télécharger Calcœur
 
 En haut de cette page, cliquez sur **Code › Download ZIP** et ouvrez l’archive. Elle
-contient un dossier `calcoeur-main` : placez-le dans `C:\outils` et renommez-le
-`calcoeur`. Le fichier que vous lisez devient `C:\outils\calcoeur\README.md`.
+contient un dossier `calcoeur-main` : placez-le dans `outils`, à côté de `flutter`, et
+renommez-le `calcoeur`.
 
 ### 3. Construire l’app une première fois
 
-Ouvrez **PowerShell** depuis le menu Démarrer (ou le **Terminal** sous macOS), puis
-tapez ces lignes une par une. Sous macOS, la première devient
-`export PATH="$HOME/outils/flutter/bin:$PATH"`.
+**Sous Windows**, ouvrez PowerShell depuis le menu Démarrer, puis tapez ces lignes une
+par une :
 
 ```powershell
 $env:Path = "C:\outils\flutter\bin;$env:Path"
 cd C:\outils\calcoeur
+flutter doctor --android-licenses
+flutter build apk --release
+```
+
+**Sous macOS**, ouvrez le Terminal et tapez celles-ci :
+
+```sh
+export PATH="$HOME/outils/flutter/bin:$PATH"
+cd ~/outils/calcoeur
 flutter doctor --android-licenses
 flutter build apk --release
 ```
@@ -103,19 +114,23 @@ rien n’est obligatoire.
 
 | À déposer | Ce que ça change |
 |---|---|
-| `app.json` | le nom de l’app |
+| `app.json` | le nom de l’app et son identité |
 | `icon.png` | son icône ; une simple photo carrée convient |
 | `messages.json` | les petits mots, leurs sons, les messages secrets |
 | `game.json` | le mini-jeu |
 | `images/`, `gifs/`, `audio/` | les photos, les gifs et les sons |
 
 Pour les photos et les gifs, il suffit de les déposer. Pour chaque fichier `.json`,
-copiez l’exemple, retirez `.example` de son nom et modifiez la copie avec le
-Bloc-notes. Voici `app.json` :
+copiez l’exemple, retirez `.example` de son nom et modifiez la copie avec le Bloc-notes
+ou TextEdit. Voici `app.json` :
 
 ```json
-{ "name": "Pour Camille" }
+{ "name": "Pour Camille", "applicationId": "fr.dupont.camille" }
 ```
+
+`applicationId` est l’identité de l’app pour Android ; personne ne la voit. Inventez la
+vôtre, en trois mots sans accent ni espace, avant d’offrir l’app : en changer plus tard
+créerait une deuxième app à côté de la première.
 
 Et `messages.json` :
 
@@ -137,27 +152,33 @@ introuvable, la construction s’arrête et vous dit quoi corriger, dans quel fi
 
 ### 5. L’envoyer et l’installer
 
-Envoyez `app-release.apk` par WhatsApp ou Signal (en tant que document), par un lien
-Google Drive ou par câble. Gmail refuse les fichiers `.apk`.
+Envoyez `app-release.apk` par un lien Google Drive, par câble, ou en tant que document
+dans Signal ou WhatsApp. Gmail refuse les fichiers `.apk`.
 
 Sur le téléphone, il suffit d’ouvrir le fichier. Android demande d’autoriser
 l’installation depuis cette source, puis Play Protect peut proposer d’analyser l’app :
 c’est normal pour une app qui ne vient pas du Play Store. Il faut Android 7 ou plus
 récent.
 
+Sur un Samsung récent, le **Bloqueur automatique** refuse d’abord l’installation.
+Désactivez-le dans **Paramètres › Sécurité et confidentialité**, installez l’app, puis
+réactivez-le.
+
 > [!NOTE]
-> Google va vérifier l’identité de toutes les personnes qui distribuent des apps
-> Android, dans le monde entier à partir de 2027. Un compte
-> [« distribution limitée »](https://developer.android.com/developer-verification),
-> gratuit et sans pièce d’identité, permettra toujours d’offrir une app à ses proches.
+> À partir de 2027, Google vérifiera dans le monde entier qui distribue les apps
+> Android. Un compte
+> [« distribution limitée »](https://developer.android.com/developer-verification/guides/limited-distribution),
+> gratuit et sans pièce d’identité, suffira pour une app offerte à ses proches. Vous y
+> enregistrerez son `applicationId`, d’où l’intérêt d’en avoir un à vous, et votre clé de
+> signature. Le téléphone de la personne devra aussi donner son accord.
 
 ## À savoir avant de l’offrir
 
 - **Vos contenus peuvent être extraits.** Messages, photos et sons sont embarqués tels
   quels dans le fichier `.apk`. Quiconque le possède peut les en sortir : n’y mettez
   rien de confidentiel et ne publiez pas ce fichier.
-- **Vos contenus ne partent pas sur GitHub.** Git ignore vos fichiers personnels.
-  Seuls les `*.example.json` sont suivis.
+- **Vos contenus ne partent pas sur GitHub.** Git ignore tout ce que vous déposez dans
+  `assets/personalization`. Seuls les exemples y sont suivis.
 - **Gardez la même clé.** Android n’accepte une mise à jour que si elle est signée avec
   la même clé que l’app installée. Si vous comptez ajouter des surprises plus tard,
   créez la vôtre maintenant.
@@ -169,17 +190,21 @@ que vous construisez depuis ce même ordinateur, les mises à jour fonctionnent.
 change, il faudra désinstaller l’app, et perdre son historique, pour installer la
 nouvelle version.
 
-Pour l’éviter, créez une clé une fois pour toutes. Choisissez un mot de passe quand on
-vous le demande ; les autres questions peuvent rester vides.
+Pour l’éviter, créez une clé une fois pour toutes. La commande vous demande de choisir un
+mot de passe d’au moins 6 caractères. Sous Windows :
 
 ```powershell
-& "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -keystore C:\outils\calcoeur.jks -alias calcoeur -keyalg RSA -keysize 4096 -validity 20000
+& "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -dname "CN=Calcoeur" -keystore C:\outils\calcoeur.jks -alias calcoeur -keyalg RSA -keysize 4096 -validity 20000
 ```
 
-Sous macOS, `keytool` se trouve dans
-`/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin`.
+Sous macOS :
 
-Créez ensuite le fichier `android/key.properties`, que Git ignore :
+```sh
+"/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/keytool" -genkeypair -dname "CN=Calcoeur" -keystore ~/outils/calcoeur.jks -alias calcoeur -keyalg RSA -keysize 4096 -validity 20000
+```
+
+Créez ensuite le fichier `android/key.properties`, que Git ignore. Sous macOS, `storeFile`
+ressemble à `/Users/camille/outils/calcoeur.jks`.
 
 ```properties
 storeFile=C:/outils/calcoeur.jks
@@ -187,6 +212,8 @@ storePassword=votre mot de passe
 keyAlias=calcoeur
 keyPassword=votre mot de passe
 ```
+
+Chaque construction dit quelle clé a signé l’app : vérifiez que c’est bien la vôtre.
 
 Conservez une copie de `calcoeur.jks` et du mot de passe en lieu sûr : personne ne
 pourra vous les redonner.
@@ -246,11 +273,13 @@ petit téléphone à la tablette, avec le texte agrandi jusqu’à deux fois. Un
 des milliers d’expressions au hasard et vérifie que chaque calcul copié se relit à
 l’identique.
 
-Les tests du générateur de nom et d’icône se lancent à part. `gradlew` est créé par le
-premier build :
+Les tests du générateur de nom et d’icône se lancent à part, avec le Java d’Android
+Studio. Dans PowerShell :
 
-```sh
-android/gradlew -p android/buildSrc test
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+fvm flutter build apk --config-only   # crée gradlew s’il n’existe pas encore
+android\gradlew -p android/buildSrc test
 ```
 
 ## Licences

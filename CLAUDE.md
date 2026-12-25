@@ -6,7 +6,8 @@ Calculatrice scientifique Android (Flutter) que l'on personnalise pour l'offrir.
 
 - Flutter est fixé par FVM (`.fvmrc`) : `fvm flutter …` (dans Git Bash : `fvm.bat flutter …`).
 - `fvm dart format lib test` · `fvm flutter analyze` · `fvm flutter test` · `fvm flutter build apk --release`
-- Tests de `android/buildSrc` : `android/gradlew -p android/buildSrc test` (`gradlew` apparaît au premier build).
+- Tests de `android/buildSrc` : `android/gradlew -p android/buildSrc test`, avec `JAVA_HOME` sur le dossier `jbr`
+  d'Android Studio (`fvm flutter build apk --config-only` crée `gradlew`).
 
 ## Architecture
 

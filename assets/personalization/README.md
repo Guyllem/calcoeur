@@ -5,7 +5,7 @@ pas est remplacé par le contenu d’exemple.
 
 | À déposer ici | Ce que ça change |
 |---|---|
-| `app.json` | le nom de l’app |
+| `app.json` | le nom de l’app et son identité |
 | `icon.png` | son icône : une image carrée, 1024 × 1024 pixels de préférence |
 | `messages.json` | les petits mots |
 | `game.json` | le mini-jeu |
@@ -16,6 +16,7 @@ pas est remplacé par le contenu d’exemple.
 Photos et gifs sont trouvés tout seuls : il suffit de les déposer. Une photo
 `.heic` (iPhone) demande au moins Android 9 et certains téléphones ne la lisent
 pas ; une `.avif` demande Android 12. Dans le doute, convertissez-les en `.jpg`.
+Pour un gif, visez moins de 1000 pixels de large : au-delà, il peut saccader.
 
 Pour chaque fichier `.json`, copiez l’exemple, retirez `.example` de son nom, puis
 modifiez la copie avec le Bloc-notes ou un éditeur équivalent :
@@ -26,16 +27,14 @@ Reconstruisez ensuite l’app : vos contenus y sont embarqués à ce moment-là.
 ## `app.json`
 
 ```json
-{ "name": "Pour Camille" }
+{ "name": "Pour Camille", "applicationId": "fr.dupont.camille" }
 ```
 
-`applicationId` est facultatif. C’est l’identité de l’app pour Android : donnez-en
-une différente si deux versions doivent cohabiter sur le même téléphone, et ne la
-changez plus une fois l’app offerte.
-
-```json
-{ "name": "Pour Camille", "applicationId": "fr.exemple.camille" }
-```
+- `name` : le nom affiché sous l’icône.
+- `applicationId` (facultatif) : l’identité de l’app pour Android. Inventez la vôtre,
+  par exemple `fr.votrenom.prenom`, sans accent ni espace. Ne la changez plus une fois
+  l’app offerte : ce serait une autre app. Avec deux identités différentes, deux versions
+  cohabitent sur le même téléphone.
 
 ## `messages.json`
 
@@ -48,11 +47,10 @@ changez plus une fois l’app offerte.
 ```
 
 - `text` : le message.
-- `audio` (facultatif) : le nom exact d’un fichier du dossier `audio/`, avec son
-  extension.
+- `audio` (facultatif) : le nom d’un fichier du dossier `audio/`, avec son extension.
 - `when` (facultatif) : rend le message secret. Il n’apparaît que si un calcul
   donne ce résultat, jamais avec la touche cœur. Avec une virgule ou des espaces,
-  gardez les guillemets : `"3,14"`, `"1 000"`.
+  gardez les guillemets : `"3,14"`, `"1 000"`. Un même nombre ne cache qu’un message.
 
 ## `game.json`
 
@@ -89,11 +87,11 @@ changez plus une fois l’app offerte.
 - **Une virgule en trop ou oubliée.** Il en faut une entre deux éléments, jamais
   après le dernier.
 - **Des guillemets dans un texte.** Écrivez `« bonjour »` ou `\"bonjour\"`.
-- **Un fichier nommé `messages.json.txt`.** Windows cache la fin des noms : dans
-  l’Explorateur, activez Affichage, Afficher, Extensions de noms de fichiers.
+- **Un fichier nommé `messages.json.txt` ou `icon.png.jpg`.** Windows cache la fin des
+  noms : dans l’Explorateur, activez Affichage, Afficher, Extensions de noms de fichiers.
 - **Un son introuvable.** Le nom dans `audio` doit être celui du fichier, extension
-  comprise. Évitez les caractères `#` et `?`.
+  comprise.
 
-Git ignore vos fichiers personnels : ils ne seront pas publiés. En revanche, ils
-sont embarqués tels quels dans l’app, et une personne curieuse peut les en
-extraire. N’y mettez rien de confidentiel.
+Git ignore tout ce que vous déposez ici : rien ne sera publié. En revanche, vos fichiers
+sont embarqués tels quels dans l’app, et une personne curieuse peut les en extraire. N’y
+mettez rien de confidentiel.
