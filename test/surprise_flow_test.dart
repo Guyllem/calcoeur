@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:calcoeur/features/surprises/presentation/heart_iris.dart';
 import 'package:calcoeur/features/surprises/presentation/picture_view.dart';
+import 'package:calcoeur/features/surprises/presentation/secret_note.dart';
 import 'package:calcoeur/features/surprises/presentation/surprise_key.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -130,6 +131,93 @@ void main() {
       );
       await holdHeart(app);
       expect(await read(app), 'Un');
+    });
+  });
+
+  group('fermeture', () {
+    const messages = [
+      {'text': 'Un'},
+      {'text': 'Deux'},
+      {'text': 'Bien trouvé', 'when': '6'},
+    ];
+
+    /// Vrai si le cœur est à sa place dans [owner].
+    bool isHome(WidgetTester tester, Type owner) => tester
+        .widget<Visibility>(
+          find.descendant(
+            of: find.byType(owner, skipOffstage: false),
+            matching: find.byType(Visibility, skipOffstage: false),
+            skipOffstage: false,
+          ),
+        )
+        .visible;
+
+    for (final (name, owner, open) in [
+      ('la touche', SurpriseKey, 'Une surprise'),
+      ('le message secret', SecretNote, 'Message secret : Bien trouvé'),
+    ]) {
+      testWidgets('le cœur ne retrouve $name qu’à la fin', (tester) async {
+        final app = AppRobot(tester);
+        await app.open(messages: messages);
+        await app.type('2*3=');
+        await tester.pumpAndSettle();
+        expect(isHome(tester, owner), isTrue);
+
+        await app.press(open);
+        await tester.pumpAndSettle();
+        expect(isHome(tester, owner), isFalse);
+
+        await tester.tap(find.byTooltip('Refermer'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(isHome(tester, owner), isFalse);
+
+        await tester.pumpAndSettle();
+        expect(isHome(tester, owner), isTrue);
+      });
+    }
+
+    testWidgets('le cœur revient sans à-coup', (tester) async {
+      final app = AppRobot(tester);
+      await app.open(messages: messages);
+      await openSurprise(app);
+      await tester.tap(find.byTooltip('Refermer'));
+      await tester.pump();
+
+      // Le premier tracé est l'écran entier, le cœur suit.
+      await tester.pump(const Duration(milliseconds: 16));
+      final centers = <double>[];
+      while (find.byType(HeartIris).evaluate().isNotEmpty) {
+        final clip = tester.widget<ClipPath>(
+          find
+              .descendant(
+                of: find.byType(HeartIris),
+                matching: find.byType(ClipPath),
+              )
+              .first,
+        );
+        final path = clip.clipper!.getClip(const Size(411, 923));
+        centers.add(path.getBounds().center.dy);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(centers, hasLength(greaterThan(20)));
+      final travel = centers.last - centers.first;
+      for (var i = 1; i < centers.length; i++) {
+        expect((centers[i] - centers[i - 1]).abs() / travel, lessThan(0.1));
+      }
+    });
+
+    testWidgets('un appui pendant la fermeture ouvre la suivante', (
+      tester,
+    ) async {
+      final app = AppRobot(tester);
+      await app.open(messages: messages);
+      await openSurprise(app);
+      await tester.tap(find.byTooltip('Refermer'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 380));
+      await openSurprise(app);
+      expect(find.byType(HeartIris), findsOneWidget);
     });
   });
 

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../core/theme/velvet.dart';
 import '../../../core/widgets/stroke_icon.dart';
@@ -11,42 +10,32 @@ import 'heart_iris.dart';
 import 'message_view.dart';
 import 'picture_view.dart';
 
-/// Ouvre [surprise] à partir du cœur affiché en [origin].
+/// La page de [surprise], découverte à travers le cœur affiché en [origin].
 ///
 /// [replace] échange une image illisible contre une autre surprise.
-Future<void> openSurprise(
+PageRoute<void> surpriseRoute(
   BuildContext context,
   Surprise surprise, {
   required Rect origin,
   required Future<Surprise?> Function(Surprise broken) replace,
 }) {
   final isStill = MediaQuery.disableAnimationsOf(context);
-  unawaited(_beat());
-  return Navigator.of(context).push(
-    PageRouteBuilder<void>(
-      transitionDuration: Duration(milliseconds: isStill ? 180 : 780),
-      reverseTransitionDuration: Duration(milliseconds: isStill ? 140 : 460),
-      pageBuilder: (context, _, _) =>
-          _SurpriseScene(surprise: surprise, replace: replace),
-      transitionsBuilder: (context, animation, _, child) => isStill
-          ? FadeTransition(
-              opacity: animation,
-              child: HeartIris(
-                animation: kAlwaysCompleteAnimation,
-                origin: origin,
-                child: child,
-              ),
-            )
-          : HeartIris(animation: animation, origin: origin, child: child),
-    ),
+  return PageRouteBuilder(
+    transitionDuration: Duration(milliseconds: isStill ? 180 : 780),
+    reverseTransitionDuration: Duration(milliseconds: isStill ? 140 : 460),
+    pageBuilder: (context, _, _) =>
+        _SurpriseScene(surprise: surprise, replace: replace),
+    transitionsBuilder: (context, animation, _, child) => isStill
+        ? FadeTransition(
+            opacity: animation,
+            child: HeartIris(
+              animation: kAlwaysCompleteAnimation,
+              origin: origin,
+              child: child,
+            ),
+          )
+        : HeartIris(animation: animation, origin: origin, child: child),
   );
-}
-
-/// Deux petits coups, comme un battement de cœur.
-Future<void> _beat() async {
-  await HapticFeedback.lightImpact();
-  await Future<void>.delayed(const Duration(milliseconds: 150));
-  await HapticFeedback.mediumImpact();
 }
 
 class _SurpriseScene extends StatefulWidget {

@@ -4,11 +4,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../../core/theme/velvet.dart';
-import '../../../core/widgets/heart.dart';
 import '../domain/surprise.dart';
 import 'surprise_controller.dart';
-import 'surprise_key.dart';
-import 'surprise_scene.dart';
+import 'surprise_opener.dart';
 
 /// Le message que cache un résultat, glissé en haut de l'écran.
 ///
@@ -57,8 +55,9 @@ class _Note extends StatefulWidget {
   State<_Note> createState() => _NoteState();
 }
 
-class _NoteState extends State<_Note> {
-  final _heart = GlobalKey();
+class _NoteState extends State<_Note> with SurpriseOpener {
+  @override
+  SurpriseController get surprises => widget.controller;
 
   @override
   void initState() {
@@ -66,14 +65,7 @@ class _NoteState extends State<_Note> {
     unawaited(HapticFeedback.mediumImpact());
   }
 
-  void _open() => unawaited(
-    openSurprise(
-      context,
-      widget.message,
-      origin: globalRectOf(_heart),
-      replace: widget.controller.replace,
-    ),
-  );
+  void _open() => unawaited(open(() async => widget.message));
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -98,7 +90,7 @@ class _NoteState extends State<_Note> {
               mainAxisSize: MainAxisSize.min,
               spacing: 8,
               children: [
-                HeartIcon(key: _heart, size: 15),
+                heart(15),
                 Flexible(
                   child: Text(
                     widget.message.text,

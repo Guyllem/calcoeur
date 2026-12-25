@@ -7,9 +7,10 @@ import '../../../core/widgets/heart.dart';
 
 /// Découvre [child] à travers un cœur.
 ///
-/// Le cœur part de [origin], celui de la touche. Il s'épanouit au centre de
-/// l'écran, marque un temps, puis s'ouvre jusqu'aux bords.
-class HeartIris extends StatelessWidget {
+/// Le cœur part de [origin], sa place dans l'interface. Il s'épanouit au centre
+/// de l'écran, marque un temps, puis s'ouvre jusqu'aux bords. À la fermeture,
+/// il revient d'un seul mouvement.
+class HeartIris extends StatefulWidget {
   const HeartIris({
     super.key,
     required this.animation,
@@ -17,33 +18,65 @@ class HeartIris extends StatelessWidget {
     required this.child,
   });
 
-  /// La part de l'animation où le cœur s'épanouit, avant de s'ouvrir.
-  static const _bloomEnd = 0.52;
-
   final Animation<double> animation;
   final Rect origin;
   final Widget child;
 
   @override
+  State<HeartIris> createState() => _HeartIrisState();
+}
+
+class _HeartIrisState extends State<HeartIris> {
+  /// La part de l'animation où le cœur s'épanouit, avant de s'ouvrir.
+  static const _bloomEnd = 0.52;
+
+  /// De la place d'origine au centre de l'écran.
+  late final _bloom = _curved(
+    const Interval(0, _bloomEnd, curve: Curves.easeOutCubic),
+    const Interval(0, 0.85, curve: Curves.easeInOutSine),
+  );
+
+  /// Du cœur épanoui aux bords de l'écran.
+  late final _opening = _curved(
+    const Interval(_bloomEnd, 1, curve: Curves.easeInCubic),
+    const Interval(0.45, 1, curve: Curves.easeInCubic),
+  );
+
+  late final _reveal = _curved(
+    const Interval(_bloomEnd, 0.86, curve: Curves.easeOut),
+    const Interval(0.5, 0.9),
+  );
+
+  late final _settling = _curved(
+    const Interval(_bloomEnd, 1, curve: Curves.easeOutCubic),
+  );
+
+  CurvedAnimation _curved(Curve curve, [Curve? reverse]) => CurvedAnimation(
+    parent: widget.animation,
+    curve: curve,
+    reverseCurve: reverse,
+  );
+
+  @override
+  void dispose() {
+    for (final animation in [_bloom, _opening, _reveal, _settling]) {
+      animation.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => ClipPath(
-    clipper: _HeartClipper(animation, origin),
+    clipper: _HeartClipper(_bloom, _opening, widget.origin),
     child: Stack(
       fit: StackFit.expand,
       children: [
-        _Backdrop(animation),
+        _Backdrop(_bloom),
         FadeTransition(
-          opacity: CurvedAnimation(
-            parent: animation,
-            curve: const Interval(_bloomEnd, 0.86, curve: Curves.easeOut),
-          ),
+          opacity: _reveal,
           child: ScaleTransition(
-            scale: Tween<double>(begin: 0.9, end: 1).animate(
-              CurvedAnimation(
-                parent: animation,
-                curve: const Interval(_bloomEnd, 1, curve: Curves.easeOutCubic),
-              ),
-            ),
-            child: child,
+            scale: Tween<double>(begin: 0.9, end: 1).animate(_settling),
+            child: widget.child,
           ),
         ),
       ],
@@ -51,64 +84,56 @@ class HeartIris extends StatelessWidget {
   );
 }
 
-/// Le fond des surprises : du rose de la touche au velours lie-de-vin.
+/// Le fond des surprises : du rose du cœur au velours lie-de-vin.
 class _Backdrop extends StatelessWidget {
-  const _Backdrop(this.animation);
+  const _Backdrop(this.depth);
 
-  final Animation<double> animation;
+  final Animation<double> depth;
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-    animation: animation,
-    builder: (context, _) {
-      final depth = Curves.easeOut.transform(
-        (animation.value / HeartIris._bloomEnd).clamp(0, 1),
-      );
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: const Alignment(0, -0.1),
-            radius: 1.1,
-            colors: [
-              Color.lerp(Velvet.rose, Velvet.wine, depth)!,
-              Color.lerp(Velvet.rose, Velvet.wineEdge, depth)!,
-            ],
-          ),
+    animation: depth,
+    builder: (context, _) => DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          center: const Alignment(0, -0.1),
+          radius: 1.1,
+          colors: [
+            Color.lerp(Velvet.rose, Velvet.wine, depth.value)!,
+            Color.lerp(Velvet.rose, Velvet.wineEdge, depth.value)!,
+          ],
         ),
-      );
-    },
+      ),
+    ),
   );
 }
 
 class _HeartClipper extends CustomClipper<Path> {
-  _HeartClipper(this.animation, this.origin) : super(reclip: animation);
+  _HeartClipper(this.bloom, this.opening, this.origin)
+    : super(reclip: Listenable.merge([bloom, opening]));
 
-  final Animation<double> animation;
+  final Animation<double> bloom;
+  final Animation<double> opening;
   final Rect origin;
 
   @override
   Path getClip(Size size) {
-    const bloomEnd = HeartIris._bloomEnd;
-    final progress = animation.value;
-    if (progress == 1) return Path()..addRect(Offset.zero & size);
+    if (opening.value == 1) return Path()..addRect(Offset.zero & size);
 
-    final bloom = Curves.easeOutCubic.transform(
-      (progress / bloomEnd).clamp(0, 1),
-    );
-    final opening = Curves.easeInCubic.transform(
-      ((progress - bloomEnd) / (1 - bloomEnd)).clamp(0, 1),
-    );
     final center = size.center(Offset.zero);
     final covering = center.distance / Heart.innerRadius * 100;
     final bloomed = size.shortestSide * 0.86;
     final start = origin.topLeft + Heart.center * (origin.height / 100);
+    final height = lerpDouble(origin.height, bloomed, bloom.value)!;
     return Heart.at(
-      Offset.lerp(start, center, bloom)!,
-      lerpDouble(lerpDouble(origin.height, bloomed, bloom), covering, opening)!,
+      Offset.lerp(start, center, bloom.value)!,
+      lerpDouble(height, covering, opening.value)!,
     );
   }
 
   @override
   bool shouldReclip(_HeartClipper oldClipper) =>
-      oldClipper.animation != animation || oldClipper.origin != origin;
+      oldClipper.bloom != bloom ||
+      oldClipper.opening != opening ||
+      oldClipper.origin != origin;
 }

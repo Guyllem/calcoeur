@@ -3,11 +3,9 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import '../../../core/widgets/heart.dart';
 import '../../../core/widgets/velvet_key.dart';
-import '../domain/surprise.dart';
 import 'surprise_controller.dart';
-import 'surprise_scene.dart';
+import 'surprise_opener.dart';
 
 /// La touche cœur : son cœur quitte la touche pour ouvrir une surprise, puis y
 /// revient. Un appui long rouvre la dernière.
@@ -20,28 +18,13 @@ class SurpriseKey extends StatefulWidget {
   State<SurpriseKey> createState() => _SurpriseKeyState();
 }
 
-class _SurpriseKeyState extends State<SurpriseKey> {
-  final _heart = GlobalKey();
-  bool _isAway = false;
-
-  Future<void> _open(Future<Surprise?> Function() pick) async {
-    if (_isAway) return;
-    setState(() => _isAway = true);
-    final surprise = await pick();
-    if (mounted && surprise != null) {
-      await openSurprise(
-        context,
-        surprise,
-        origin: globalRectOf(_heart),
-        replace: widget.controller.replace,
-      );
-    }
-    if (mounted) setState(() => _isAway = false);
-  }
+class _SurpriseKeyState extends State<SurpriseKey> with SurpriseOpener {
+  @override
+  SurpriseController get surprises => widget.controller;
 
   bool _openAgain() {
     unawaited(HapticFeedback.vibrate());
-    unawaited(_open(widget.controller.recall));
+    unawaited(open(surprises.recall));
     return false;
   }
 
@@ -50,15 +33,12 @@ class _SurpriseKeyState extends State<SurpriseKey> {
     tone: KeyTone.heart,
     semanticLabel: 'Une surprise',
     actsOnRelease: true,
-    onPressed: () => _open(widget.controller.draw),
+    onPressed: () => open(surprises.draw),
     onHold: _openAgain,
     holdHint: 'revoir la dernière',
     label: Padding(
       padding: const EdgeInsets.all(4),
-      child: Visibility.maintain(
-        visible: !_isAway,
-        child: _BeatingHeart(child: HeartIcon(key: _heart, size: 31)),
-      ),
+      child: _BeatingHeart(child: heart(31)),
     ),
   );
 }
@@ -122,13 +102,4 @@ class _BeatingHeartState extends State<_BeatingHeart>
   @override
   Widget build(BuildContext context) =>
       ScaleTransition(scale: _beats.animate(_animation), child: widget.child);
-}
-
-/// La place à l'écran du widget qui porte [key].
-Rect globalRectOf(GlobalKey key) {
-  final box = key.currentContext!.findRenderObject()! as RenderBox;
-  return Rect.fromPoints(
-    box.localToGlobal(Offset.zero),
-    box.localToGlobal(box.size.bottomRight(Offset.zero)),
-  );
 }
