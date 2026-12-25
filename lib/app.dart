@@ -7,7 +7,7 @@ import 'core/theme/velvet.dart';
 import 'features/calculator/data/calculator_storage.dart';
 import 'features/calculator/presentation/calculator_controller.dart';
 import 'features/calculator/presentation/calculator_screen.dart';
-import 'features/calculator/presentation/restorable_tokens.dart';
+import 'features/calculator/presentation/restorable_entry.dart';
 import 'features/calculator/presentation/widgets/history_sheet.dart';
 import 'features/surprises/data/surprise_repository.dart';
 import 'features/surprises/presentation/secret_note.dart';
@@ -60,7 +60,7 @@ class _Home extends StatefulWidget {
 class _HomeState extends State<_Home> with RestorationMixin {
   late final _calculator = CalculatorController(widget.storage);
   late final _surprises = SurpriseController(widget.surprises);
-  final _typed = RestorableTokens();
+  final _typed = RestorableEntry();
 
   @override
   String get restorationId => 'calculatrice';
@@ -74,7 +74,7 @@ class _HomeState extends State<_Home> with RestorationMixin {
   @override
   void initState() {
     super.initState();
-    _calculator.addListener(() => _typed.value = _calculator.entry.tokens);
+    _calculator.addListener(() => _typed.value = _calculator.entry);
     unawaited(_calculator.restore());
     // Les contenus personnels attendent que la calculatrice soit à l'écran.
     WidgetsBinding.instance.addPostFrameCallback(

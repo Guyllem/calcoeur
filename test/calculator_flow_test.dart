@@ -635,6 +635,51 @@ void main() {
     expect(app.display.$1, 'Rien de saisi');
   });
 
+  testWidgets('un résultat revient tel quel si Android a fermé l’app', (
+    tester,
+  ) async {
+    final app = AppRobot(tester);
+    await app.open();
+    await app.press('Angles en degrés. Passer en radians');
+    await app.togglePanel();
+    await app.press('sinus');
+    await app.type('1=');
+    const answer = ('sinus de 1', 'égale 0,841470984808');
+    expect(app.display, answer);
+
+    await tester.restartAndRestore();
+    expect(app.display, answer, reason: 'dès la première image');
+    await app.settle();
+    expect(app.display, answer);
+    await app.type('7');
+    expect(app.display.$1, '7');
+  });
+
+  testWidgets('reprendre un calcul ne perd pas celui en cours', (tester) async {
+    final app = AppRobot(tester);
+    await app.open();
+    Future<void> reuse() async {
+      await app.press('Historique');
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('2 plus 3.*Réutiliser')));
+      await app.settle();
+      expect(app.display.$1, '2 plus 3');
+    }
+
+    await app.type('2+3=');
+    await reuse();
+    await app.press('Effacer');
+    expect(app.display.$1, '2 plus', reason: 'le résultat était déjà retenu');
+
+    await app.press('Tout effacer');
+    await app.type('12*34');
+    await reuse();
+    await app.type('9');
+    await app.press('Effacer');
+    await app.press('Effacer');
+    expect(app.display.$1, '12 fois 34');
+  });
+
   testWidgets('sans animations, tout se place d’un coup', (tester) async {
     final app = AppRobot(tester);
     await app.open(isStill: true);

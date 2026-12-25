@@ -92,9 +92,9 @@ class CalculatorController extends ChangeNotifier {
     _show(_entry);
   }
 
-  /// Reprend la saisie laissée en cours.
-  void resume(List<Token> tokens) {
-    if (tokens.isNotEmpty) _show(const Entry.empty().insertAll(tokens));
+  /// Reprend la saisie là où elle en était.
+  void resume(Entry entry) {
+    if (!entry.isEmpty) _show(entry);
   }
 
   void press(Token token) => _edit(_entry.insert(token));
@@ -165,7 +165,7 @@ class CalculatorController extends ChangeNotifier {
       return press(ValueToken(calculation.result));
     }
     if (calculation.usesAngles) _setAngleUnit(calculation.angleUnit);
-    _edit(const Entry.empty().insertAll(calculation.tokens));
+    _edit(_entry.replaceWith(calculation.tokens));
   }
 
   /// Vrai si l'historique vient d'être effacé.

@@ -85,6 +85,17 @@ final class Entry {
     return Entry._(kept, position);
   }
 
+  /// Fait place à [tokens], un calcul repris de l'historique.
+  ///
+  /// Un effacement rend le calcul inachevé qu'il remplace. Un résultat, lui, est
+  /// déjà dans l'historique.
+  Entry replaceWith(List<Token> tokens) {
+    final next = const Entry.empty().insertAll(tokens);
+    return isEmpty || isAnswered
+        ? next
+        : Entry._(next.tokens, next.caret, previous: this);
+  }
+
   /// Affiche [value] comme résultat de l'expression.
   Entry answer(Decimal value) {
     final (kept, _) = _tidy(tokens, tokens.length);
