@@ -67,6 +67,13 @@ void main() {
     gives('√(9+7', '4');
   });
 
+  group('parenthèses ouvertes automatiquement', () {
+    gives('2+3)×4', '20');
+    gives('2)−3', '-1');
+    gives('2)^2', '4');
+    gives('1+2)×3)×2', '18');
+  });
+
   group('pourcentages', () {
     gives('200 + 10%', '220');
     gives('200 − 10%', '180');

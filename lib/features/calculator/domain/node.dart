@@ -131,10 +131,18 @@ final class CallNode extends Node {
   final bool closed;
 }
 
-/// Une expression entre parenthèses. [closed] dit si « ) » a été saisie.
+/// Une expression entre parenthèses. [opened] et [closed] disent si « ( » et
+/// « ) » ont été saisies.
 final class GroupNode extends Node {
-  const GroupNode(super.start, super.end, this.content, {required this.closed});
+  const GroupNode(
+    super.start,
+    super.end,
+    this.content, {
+    this.opened = true,
+    this.closed = true,
+  });
 
   final Node content;
+  final bool opened;
   final bool closed;
 }

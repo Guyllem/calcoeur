@@ -3,8 +3,8 @@ import 'token.dart';
 
 /// Transforme une expression en arbre, sans jamais échouer.
 ///
-/// Un opérande absent devient un [MissingNode] et une parenthèse restée ouverte
-/// est fermée à la fin. Du moins prioritaire au plus prioritaire : `+ −`, puis
+/// Un opérande absent devient un [MissingNode]. Une parenthèse restée ouverte est
+/// fermée à la fin, une fermante de trop est ouverte au début. Du moins prioritaire au plus prioritaire : `+ −`, puis
 /// `× ÷` et la multiplication implicite, le signe moins, les combinaisons, les
 /// puissances et racines, enfin les éléments placés après l'opérande.
 Node parseExpression(List<Token> tokens) => _Parser(tokens).parse();
@@ -15,6 +15,9 @@ final class _Parser {
   final List<Token> _tokens;
   int _index = 0;
 
+  /// Ce qu'une fermante de trop vient d'embrasser, à reprendre comme opérande.
+  Node? _embraced;
+
   Token? get _next => _index < _tokens.length ? _tokens[_index] : null;
 
   bool _accept(Token token) {
@@ -24,8 +27,12 @@ final class _Parser {
   }
 
   Node parse() {
-    final node = _sum();
-    assert(_index == _tokens.length, 'Une parenthèse fermante est de trop.');
+    var node = _sum();
+    while (_accept(Punctuation.close)) {
+      _embraced = GroupNode(0, _index, node, opened: false);
+      node = _sum();
+    }
+    assert(_index == _tokens.length, 'Un élément échappe à l’analyse.');
     return node;
   }
 
@@ -61,7 +68,7 @@ final class _Parser {
 
   Node _signed() {
     final start = _index;
-    if (!_accept(Operator.minus)) return _choice();
+    if (_embraced != null || !_accept(Operator.minus)) return _choice();
     final operand = _signed();
     return NegationNode(start, operand.end, operand);
   }
@@ -113,6 +120,10 @@ final class _Parser {
   }
 
   Node _primary() {
+    if (_embraced case final group?) {
+      _embraced = null;
+      return group;
+    }
     final start = _index;
     switch (_next) {
       case DigitToken() || Punctuation.comma || Punctuation.exponent:

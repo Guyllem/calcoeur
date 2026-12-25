@@ -101,14 +101,21 @@ void main() {
       expect(entry.erase(), same(entry));
     });
 
-    test('un zéro devenu inutile disparaît avec le chiffre effacé', () {
-      final entry = type('105').moveCaret(1).erase();
-      expect(entry.text, '5');
-      expect(entry.caret, 0);
+    test('au milieu, ne retire que l’élément effacé', () {
+      final digit = type('1005').moveCaret(1).erase();
+      expect(digit.tokens, hasLength(3));
+      expect(digit.type('2').text, '2005');
+
+      final function = type('s30)+2').moveCaret(1).erase();
+      expect(function.tokens, hasLength(5));
+      expect(function.type('(').text, '(30) + 2');
+      expect(function.insert(MathFunction.cos).text, 'cos(30) + 2');
     });
 
-    test('effacer une parenthèse ouvrante retire sa fermante', () {
-      expect(type('5*(2+3)').moveCaret(3).erase().text, '5 × 2 + 3');
+    test('les zéros de tête laissés là disparaissent ensuite', () {
+      final entry = type('1005').moveCaret(1).erase();
+      expect(entry.moveCaret(3).type('+').text, '5 +');
+      expect(entry.answer(Decimal.fromInt(5)).text, '5');
     });
   });
 
@@ -156,6 +163,18 @@ void main() {
     test('fermer plus tôt retire la fermante devenue de trop', () {
       final entry = type('(2+3)').moveCaret(2).type(')');
       expect(entry.text, '(2) + 3');
+      expect(entry.erase().text, '(2 + 3)');
+    });
+
+    test('une fermante sans ouvrante embrasse ce qui la précède', () {
+      final entry = type('5+(2+3)*4').moveCaret(3).erase();
+      expect(entry.text, '(5 + 2 + 3) × 4');
+      expect(entry.moveCaret(5).type(')').text, '(5 + 2 + 3) × 4');
+    });
+
+    test('après une fermante orpheline, on peut encore ouvrir et fermer', () {
+      final entry = type('(2)').moveCaret(1).erase().moveCaret(2);
+      expect(entry.type('*(3)').text, '(2) × (3)');
     });
   });
 

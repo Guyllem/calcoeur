@@ -67,13 +67,20 @@ final class MathComposer {
         return _root(node, level);
 
       case CallNode(function: MathFunction.abs, :final argument, :final closed):
-        return _enclosed(node, argument, closed, ('|', '|'), level);
+        return _enclosed(node, argument, ('|', '|'), level, closed: closed);
 
       case CallNode():
         return _call(node, level);
 
-      case GroupNode(:final content, :final closed):
-        return _enclosed(node, content, closed, ('(', ')'), level);
+      case GroupNode(:final content, :final opened, :final closed):
+        return _enclosed(
+          node,
+          content,
+          ('(', ')'),
+          level,
+          opened: opened,
+          closed: closed,
+        );
     }
   }
 
@@ -292,13 +299,16 @@ final class MathComposer {
   Extent _enclosed(
     Node node,
     Node content,
-    bool isClosed,
     (String, String) signs,
-    Level level,
-  ) {
-    _pen.token(node.start, signs.$1, level, Velvet.lilac);
+    Level level, {
+    bool opened = true,
+    required bool closed,
+  }) {
+    opened
+        ? _pen.token(node.start, signs.$1, level, Velvet.lilac)
+        : _pen.ghost(signs.$1, level);
     final inside = compose(content, level);
-    _close(node, isClosed, signs.$2, level);
+    _close(node, closed, signs.$2, level);
     return inside | level.brackets;
   }
 

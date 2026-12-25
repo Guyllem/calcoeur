@@ -50,11 +50,10 @@ final class Entry {
   Entry erase() {
     if (_previous case final previous?) return previous;
     if (caret == 0) return this;
-    final (kept, position) = _tidy([
-      ...tokens.take(caret - 1),
-      ...tokens.skip(caret),
-    ], caret - 1);
-    return Entry._(kept, position);
+    return Entry._(
+      List.unmodifiable([...tokens.take(caret - 1), ...tokens.skip(caret)]),
+      caret - 1,
+    );
   }
 
   /// Déplace le curseur, ce qui rouvre une expression déjà calculée.
@@ -76,8 +75,10 @@ final class Entry {
   }
 
   /// Affiche [value] comme résultat de l'expression.
-  Entry answer(Decimal value) =>
-      Entry._(tokens, tokens.length, result: value, previous: this);
+  Entry answer(Decimal value) {
+    final (kept, position) = _tidy(tokens, tokens.length);
+    return Entry._(kept, position, result: value, previous: this);
+  }
 
   Entry _insert(Token token) {
     final followsOperand = _before?.endsOperand ?? false;
@@ -87,7 +88,7 @@ final class Entry {
       case Punctuation.exponent:
         return _putExponent();
       case Punctuation.close:
-        return followsOperand && _hasOpenParenthesis ? _put([token]) : this;
+        return followsOperand && _hasOpenParenthesis ? _close() : this;
       case Postfix():
         final repeatsPercent = token == Postfix.percent && token == _before;
         return followsOperand && !repeatsPercent ? _put([token]) : this;
@@ -110,11 +111,35 @@ final class Entry {
   bool get _hasOpenParenthesis {
     var depth = 0;
     for (final token in tokens.take(caret)) {
-      if (token == Punctuation.open || token is MathFunction) depth++;
-      if (token == Punctuation.close) depth--;
+      if (_opens(token)) depth++;
+      if (token == Punctuation.close && depth > 0) depth--;
     }
     return depth > 0;
   }
+
+  /// Ferme au curseur. La fermante qui jouait ce rôle plus loin s'en va.
+  Entry _close() {
+    var depth = 1;
+    var replaced = caret;
+    while (replaced < tokens.length && depth > 0) {
+      final token = tokens[replaced++];
+      if (_opens(token)) depth++;
+      if (token == Punctuation.close) depth--;
+    }
+    return Entry._(
+      List.unmodifiable([
+        ...tokens.take(caret),
+        Punctuation.close,
+        ...tokens.sublist(caret, depth == 0 ? replaced - 1 : replaced),
+        ...tokens.skip(replaced),
+      ]),
+      caret + 1,
+      previous: this,
+    );
+  }
+
+  static bool _opens(Token token) =>
+      token == Punctuation.open || token is MathFunction;
 
   bool get _acceptsComma {
     final (before, after) = _number;
@@ -192,29 +217,20 @@ final class Entry {
     return true;
   }
 
-  /// Retire les zéros inutiles (« 007 ») et les parenthèses fermantes de trop.
+  /// Retire les zéros inutiles (« 007 ») à gauche du curseur. Ceux de droite
+  /// attendent peut-être le chiffre qui leur donnera un sens.
   static (List<Token>, int) _tidy(List<Token> source, int caret) {
     final kept = <Token>[];
     var position = caret;
-    var depth = 0;
     for (final (index, token) in source.indexed) {
       final last = kept.lastOrNull;
-      final next = source.elementAtOrNull(index + 1);
-      final isUseless = switch (token) {
-        DigitToken(digit: 0) =>
+      final isUseless =
+          index < caret &&
+          token == const DigitToken(0) &&
           last is! DigitToken &&
-              last != Punctuation.comma &&
-              next is DigitToken,
-        Punctuation.close => depth == 0,
-        _ => false,
-      };
-      if (isUseless) {
-        if (index < caret) position--;
-        continue;
-      }
-      if (token == Punctuation.open || token is MathFunction) depth++;
-      if (token == Punctuation.close) depth--;
-      kept.add(token);
+          last != Punctuation.comma &&
+          source.elementAtOrNull(index + 1) is DigitToken;
+      isUseless ? position-- : kept.add(token);
     }
     return (List.unmodifiable(kept), position);
   }
