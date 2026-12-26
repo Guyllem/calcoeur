@@ -92,10 +92,12 @@ class _SurpriseSceneState extends State<_SurpriseScene> {
                         1,
                         IconButton(
                           onPressed: _close,
-                          tooltip: 'Refermer',
-                          icon: const StrokeIcon(
-                            StrokeGlyph.close,
-                            color: Velvet.mist,
+                          icon: Semantics(
+                            label: 'Refermer',
+                            child: const StrokeIcon(
+                              StrokeGlyph.close,
+                              color: Velvet.mist,
+                            ),
                           ),
                         ),
                       ),

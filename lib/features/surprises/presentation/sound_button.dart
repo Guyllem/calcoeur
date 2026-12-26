@@ -25,6 +25,9 @@ class SoundButton extends StatefulWidget {
 class _SoundButtonState extends State<SoundButton> {
   static const _size = 84.0;
 
+  /// À quel rythme vérifier que le son avance.
+  static const _checkInterval = Duration(seconds: 2);
+
   final _player = AudioPlayer();
   final _progress = ValueNotifier<double>(0);
   late final AppLifecycleListener _lifecycle;
@@ -35,6 +38,8 @@ class _SoundButtonState extends State<SoundButton> {
   bool _isPlaying = false;
   bool _isBroken = false;
   Duration _duration = Duration.zero;
+  Timer? _check;
+  double? _checked;
 
   @override
   void initState() {
@@ -64,6 +69,7 @@ class _SoundButtonState extends State<SoundButton> {
   @override
   void dispose() {
     if (_isPlaying) AppWindow.keepAwake(isAwake: false);
+    _check?.cancel();
     _route?.removeStatusListener(_stopWhenClosing);
     for (final subscription in _subscriptions) {
       unawaited(subscription.cancel());
@@ -88,6 +94,17 @@ class _SoundButtonState extends State<SoundButton> {
   void _setPlaying(bool isPlaying) {
     setState(() => _isPlaying = isPlaying);
     AppWindow.keepAwake(isAwake: isPlaying);
+    _checked = null;
+    _check?.cancel();
+    if (isPlaying) _check = Timer.periodic(_checkInterval, _pauseIfStuck);
+  }
+
+  /// Se met en pause si le son n'avance plus : quand une autre app prend la
+  /// priorité, le lecteur se tait sans le dire.
+  void _pauseIfStuck(Timer _) {
+    if (_duration == Duration.zero) return;
+    if (_progress.value == _checked) return _pause();
+    _checked = _progress.value;
   }
 
   void _rewind() {

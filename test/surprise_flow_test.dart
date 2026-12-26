@@ -95,7 +95,7 @@ void main() {
         ],
       );
       await openSurprise(app);
-      await tester.tap(find.byTooltip('Refermer'));
+      await tester.tap(find.bySemanticsLabel('Refermer'));
       await tester.pumpAndSettle();
       expect(find.text('Coucou'), findsNothing);
 
@@ -174,7 +174,7 @@ void main() {
       final text = texts.singleWhere(
         (text) => find.text(text).evaluate().isNotEmpty,
       );
-      await app.tester.tap(find.byTooltip('Refermer'));
+      await app.tester.tap(find.bySemanticsLabel('Refermer'));
       await app.tester.pumpAndSettle();
       return text;
     }
@@ -248,7 +248,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(isHome(tester, owner), isFalse);
 
-        await tester.tap(find.byTooltip('Refermer'));
+        await tester.tap(find.bySemanticsLabel('Refermer'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         expect(isHome(tester, owner), isFalse);
@@ -262,7 +262,7 @@ void main() {
       final app = AppRobot(tester);
       await app.open(messages: messages);
       await openSurprise(app);
-      await tester.tap(find.byTooltip('Refermer'));
+      await tester.tap(find.bySemanticsLabel('Refermer'));
       await tester.pump();
 
       // Le premier tracé est l'écran entier, le cœur suit.
@@ -320,7 +320,7 @@ void main() {
       final app = AppRobot(tester);
       await app.open(messages: messages);
       await openSurprise(app);
-      await tester.tap(find.byTooltip('Refermer'));
+      await tester.tap(find.bySemanticsLabel('Refermer'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 380));
       await openSurprise(app);
@@ -420,7 +420,7 @@ void main() {
     testWidgets('s’arrête quand le message se referme', (tester) async {
       final (_, audio) = await openSound(tester);
       await tapSound(tester, 'Écouter');
-      await tester.tap(find.byTooltip('Refermer'));
+      await tester.tap(find.bySemanticsLabel('Refermer'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 16));
       expect(audio.isPlaying, isFalse, reason: 'dès le début de la fermeture');
@@ -472,10 +472,35 @@ void main() {
         await app.comeBack();
 
         await tapSound(tester, 'Écouter');
-        await tester.tap(find.byTooltip('Refermer'));
+        await tester.tap(find.bySemanticsLabel('Refermer'));
         await tester.pumpAndSettle();
         expect(app.isKeptAwake, isFalse, reason: 'message refermé');
       }
+    });
+
+    testWidgets('se met en pause si une autre app prend le son', (
+      tester,
+    ) async {
+      final (app, audio) = await openSound(tester);
+      Future<void> listen(Duration duration) async {
+        final end = tester.binding.clock.fromNowBy(duration);
+        while (tester.binding.clock.now().isBefore(end)) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      await tapSound(tester, 'Écouter');
+      await listen(const Duration(seconds: 12));
+      expect(audio.isPlaying, isTrue);
+      expect(app.isKeptAwake, isTrue);
+
+      audio.interrupt();
+      await listen(const Duration(seconds: 5));
+      expect(app.isKeptAwake, isFalse);
+      await tapSound(tester, 'Écouter');
+      expect(audio.isPlaying, isTrue);
+      await listen(const Duration(seconds: 12));
+      expect(app.isKeptAwake, isTrue);
     });
 
     testWidgets('illisible, il le dit et le message reste', (tester) async {
@@ -518,7 +543,7 @@ void main() {
       final image = tester.widget<RawImage>(find.byType(RawImage)).image!;
       expect(image.width, lessThanOrEqualTo(411));
 
-      await tester.tap(find.byTooltip('Refermer'));
+      await tester.tap(find.bySemanticsLabel('Refermer'));
       await tester.pumpAndSettle();
       expect(imageCache.currentSize, 0, reason: 'la mémoire est rendue');
     });
@@ -566,7 +591,7 @@ void main() {
         )) {
           widths.add(image.image!.width);
         }
-        await tester.tap(find.byTooltip('Refermer'));
+        await tester.tap(find.bySemanticsLabel('Refermer'));
         await tester.pumpAndSettle();
       }
       expect(widths, {1, 2, 3});
@@ -865,10 +890,27 @@ void main() {
       for (var i = 0; i < 6; i++) {
         await openSurprise(app);
         expect(find.text('Bonjour'), findsOneWidget);
-        await tester.tap(find.byTooltip('Refermer'));
+        await tester.tap(find.bySemanticsLabel('Refermer'));
         await tester.pumpAndSettle();
       }
     });
+  });
+
+  testWidgets('la croix referme, même après un appui prolongé', (tester) async {
+    final app = AppRobot(tester);
+    await app.open(
+      messages: [
+        {'text': 'Coucou'},
+      ],
+    );
+    for (final press in [tester.tap, tester.longPress]) {
+      await openSurprise(app);
+      await tester.pump(const Duration(milliseconds: 600));
+      await press(find.bySemanticsLabel('Refermer'));
+      await tester.pumpAndSettle();
+      expect(find.text('Coucou'), findsNothing);
+      expect(find.text('Refermer'), findsNothing);
+    }
   });
 
   testWidgets('sans animations, la surprise est là tout de suite', (

@@ -31,6 +31,13 @@ class FakeAudio extends AudioplayersPlatformInterface {
   /// Nombre de sons chargés depuis le début.
   int loaded = 0;
 
+  /// Où en est la lecture, en millisecondes. Elle n'avance que si le son se joue.
+  int _position = 0;
+
+  /// Une autre app prend le son. Comme sur Android, le lecteur se tait sans
+  /// prévenir l'app.
+  void interrupt() => isPlaying = hasFocus = false;
+
   /// Le son arrive au bout.
   void complete() {
     isPlaying = false;
@@ -77,7 +84,8 @@ class FakeAudio extends AudioplayersPlatformInterface {
   Future<void> stop(String playerId) async => isPlaying = hasFocus = false;
 
   @override
-  Future<int?> getCurrentPosition(String playerId) async => 250;
+  Future<int?> getCurrentPosition(String playerId) async =>
+      isPlaying ? _position += 4 : _position;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => Future<void>.value();
