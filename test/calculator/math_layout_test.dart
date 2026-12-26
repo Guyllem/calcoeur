@@ -5,7 +5,11 @@ import 'package:calcoeur/features/calculator/domain/expression_parser.dart';
 import 'package:calcoeur/features/calculator/domain/expression_text.dart';
 import 'package:calcoeur/features/calculator/domain/number_text.dart';
 import 'package:calcoeur/features/calculator/domain/token.dart';
+import 'package:calcoeur/features/calculator/presentation/math/math_composer.dart';
 import 'package:calcoeur/features/calculator/presentation/math/math_layout.dart';
+import 'package:calcoeur/features/calculator/presentation/math/math_mark.dart';
+import 'package:calcoeur/features/calculator/presentation/math/math_pen.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -101,6 +105,18 @@ void main() {
         expect(width([minusFive, Operator.times, two]), layout('-5×2').width);
       },
     );
+
+    test('montre plus discrètement une parenthèse que personne n’a tapée', () {
+      Color? lastColor(String text) {
+        final pen = MathPen();
+        MathComposer(pen)
+            .compose(parseExpression(readText(text)!), const Level(56, 0));
+        return (pen.marks.last as TextMark).painter.text!.style!.color;
+      }
+
+      expect(lastColor('(2+3'), isNot(lastColor('(2+3)')));
+      expect(lastColor('sin(30'), isNot(lastColor('sin(30)')));
+    });
 
     test('couvre d’une barre plus haute ce qui est sous la racine', () {
       expect(layout('√2^3').ascent, greaterThan(layout('2^3').ascent));

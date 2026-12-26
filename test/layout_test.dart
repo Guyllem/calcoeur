@@ -97,13 +97,14 @@ void main() {
         }
 
         await app.press('Historique');
-        await tester.pumpAndSettle();
+        await app.settle();
         await tester.tap(find.text('Tout effacer'));
-        await tester.pumpAndSettle();
+        await app.settle();
         await tester.tapAt(const Offset(10, 30));
-        await tester.pumpAndSettle();
+        await app.settle();
         await app.press('Une surprise');
         await tester.pumpAndSettle();
+        expect(find.textContaining('Je pense à toi'), findsOneWidget);
       });
     }
   }

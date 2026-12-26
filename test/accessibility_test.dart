@@ -86,6 +86,30 @@ void main() {
     expect(app.display.$1, '2 plus 3');
   });
 
+  testWidgets('l’historique dit en français ce qu’il est et ses radians', (
+    tester,
+  ) async {
+    final app = AppRobot(tester);
+    await app.open();
+    await app.press('Angles en degrés. Passer en radians');
+    await app.togglePanel();
+    await app.press('Cosinus');
+    await app.type('0)=');
+    await app.press('Historique');
+    await tester.pumpAndSettle();
+
+    expect(find.bySemanticsLabel('Fenêtre'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Fermer l’historique')),
+      isSemantics(onTapHint: 'Fermer'),
+    );
+    expect(
+      find.bySemanticsLabel(RegExp('égale 1, en radians. Réutiliser')),
+      findsOneWidget,
+    );
+    expect(find.text('rad'), findsOneWidget);
+  });
+
   testWidgets('TalkBack ne propose de copier que s’il y a de quoi', (
     tester,
   ) async {

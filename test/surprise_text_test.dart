@@ -8,6 +8,33 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Un message ne coupe jamais un mot, même sur un petit écran.
 void main() {
+  Future<RenderParagraph> show(
+    WidgetTester tester,
+    String text, {
+    required double width,
+    double scale = 1,
+  }) async {
+    await tester.pumpWidget(
+      MediaQuery(
+        data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(
+            child: SizedBox(width: width - 64, child: SurpriseText(text)),
+          ),
+        ),
+      ),
+    );
+    return tester.renderObject<RenderParagraph>(find.byType(RichText));
+  }
+
+  testWidgets('un mot démesuré reste lisible, quitte à être coupé', (
+    tester,
+  ) async {
+    final paragraph = await show(tester, 'Bravo' * 30, width: 320);
+    expect(paragraph.text.style!.fontSize, greaterThanOrEqualTo(14));
+  });
+
   final examples = jsonDecode(
     File('assets/personalization/messages.example.json').readAsStringSync(),
   ) as List<Object?>;
@@ -23,19 +50,11 @@ void main() {
     for (final scale in [1.0, 1.3, 1.5]) {
       testWidgets('largeur $width, texte × $scale', (tester) async {
         for (final text in texts) {
-          await tester.pumpWidget(
-            MediaQuery(
-              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
-              child: Directionality(
-                textDirection: TextDirection.ltr,
-                child: Center(
-                  child: SizedBox(width: width - 64, child: SurpriseText(text)),
-                ),
-              ),
-            ),
-          );
-          final paragraph = tester.renderObject<RenderParagraph>(
-            find.byType(RichText),
+          final paragraph = await show(
+            tester,
+            text,
+            width: width,
+            scale: scale,
           );
           for (final word in RegExp(r'[^\s-]+-?').allMatches(text)) {
             final lines = {

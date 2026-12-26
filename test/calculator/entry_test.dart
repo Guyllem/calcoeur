@@ -117,6 +117,11 @@ void main() {
       expect(entry.moveCaret(3).type('+').text, '5 +');
       expect(entry.answer(Decimal.fromInt(5)).text, '5');
     });
+
+    test('à droite du curseur, les zéros attendent un chiffre', () {
+      final entry = type('1005*3').moveCaret(1).erase();
+      expect(entry.type('(2').text, '(2005 × 3)');
+    });
   });
 
   group('opérateurs', () {
@@ -175,6 +180,7 @@ void main() {
     test('après une fermante orpheline, on peut encore ouvrir et fermer', () {
       final entry = type('(2)').moveCaret(1).erase().moveCaret(2);
       expect(entry.type('*(3)').text, '(2) × (3)');
+      expect(entry.type('*(3)+1').text, '(2) × (3) + 1');
     });
   });
 
