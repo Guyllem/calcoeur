@@ -44,7 +44,7 @@ void main() {
   testWidgets('TalkBack corrige au milieu', (tester) async {
     final app = AppRobot(tester);
     await app.open();
-    await app.type('12*3');
+    await app.type('1,2*3');
     Future<void> act(String label) async {
       tester.semantics.customAction(
         find.semantics.byLabel(app.display.$1),
@@ -57,14 +57,18 @@ void main() {
     expect(app.display.$2, 'Curseur après fois');
     expect(app.isAnnounced, isTrue);
     await app.type('4');
-    expect(app.display.$1, '12 fois 43');
+    expect(app.display.$1, '1,2 fois 43');
 
     await act('Curseur à droite');
     expect(app.display.$2, 'Curseur à la fin');
-    for (var i = 0; i < 9; i++) {
+    for (final name in ['4', 'fois', '2', 'virgule', '1']) {
       await act('Curseur à gauche');
+      expect(app.display.$2, 'Curseur après $name');
     }
-    expect(app.display.$2, 'Curseur au début');
+    for (var i = 0; i < 2; i++) {
+      await act('Curseur à gauche');
+      expect(app.display.$2, 'Curseur au début');
+    }
     await tester.pump(const Duration(seconds: 2));
   });
 

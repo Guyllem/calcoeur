@@ -3,6 +3,7 @@ import 'package:calcoeur/features/calculator/domain/expression_parser.dart';
 import 'package:calcoeur/features/calculator/domain/expression_speech.dart';
 import 'package:calcoeur/features/calculator/domain/expression_text.dart';
 import 'package:calcoeur/features/calculator/domain/number_text.dart';
+import 'package:calcoeur/features/calculator/domain/token.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -44,6 +45,24 @@ void main() {
   };
   cases.forEach((text, expected) {
     test('$text se dit « $expected »', () => expect(speak(text), expected));
+  });
+
+  test('chaque élément seul a son nom', () {
+    final names = [
+      for (var digit = 0; digit <= 9; digit++) speakToken(DigitToken(digit)),
+      for (final symbols in <List<Token>>[
+        Operator.values,
+        MathFunction.values,
+        Prefix.values,
+        Postfix.values,
+        Constant.values,
+        Punctuation.values,
+      ])
+        for (final symbol in symbols) speakToken(symbol),
+    ];
+    expect(names.toSet(), hasLength(names.length));
+    expect(names, everyElement(isNotEmpty));
+    expect(speakToken(ValueToken(Decimal.fromInt(-5))), 'moins 5');
   });
 
   test('un résultat se dit sans espace entre les milliers', () {

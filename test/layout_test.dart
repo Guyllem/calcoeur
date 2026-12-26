@@ -73,7 +73,7 @@ void main() {
         expectWholeLines(tester);
         await app.press('Fonctions inverses');
         await app.press('Fonctions hyperboliques');
-        await app.press('argument sinus hyperbolique');
+        await app.press('Argument sinus hyperbolique');
         await app.type('/0=');
         await tester.pumpAndSettle();
 

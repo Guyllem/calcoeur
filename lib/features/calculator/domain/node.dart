@@ -16,7 +16,7 @@ sealed class Node {
   /// « 2 » suivi de « 10³ » se lirait « 210³ ».
   bool get startsWithNumber => switch (this) {
     NumberNode() || ValueNode() => true,
-    ExponentialNode(:final prefix) => prefix == Prefix.powerOfTen,
+    ExponentialNode(:final base) => base != 'e',
     PowerNode(base: final first) ||
     PostfixNode(operand: final first) ||
     BinaryNode(left: final first) ||
@@ -95,6 +95,14 @@ final class ExponentialNode extends Node {
 
   final Prefix prefix;
   final Node exponent;
+
+  /// La base, comme elle s'écrit et se dit.
+  String get base => switch (prefix) {
+    Prefix.exponential => 'e',
+    Prefix.powerOfTen => '10',
+    Prefix.squareRoot ||
+    Prefix.cubeRoot => throw StateError('${prefix.name} est une racine.'),
+  };
 }
 
 /// Un carré, un inverse, une factorielle ou un pourcentage.

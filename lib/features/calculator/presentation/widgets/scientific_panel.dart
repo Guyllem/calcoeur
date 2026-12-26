@@ -68,31 +68,21 @@ class _ScientificPanelState extends State<ScientificPanel> {
     margin: _margin,
   );
 
-  Widget _token(
-    Token token,
-    String label,
-    String semanticLabel, {
-    String? superscript,
-  }) => _key(
+  Widget _token(Token token, String label, {String? superscript}) => _key(
     KeyLabel(label, superscript: superscript, size: _size),
-    semanticLabel,
+    speakToken(token),
     () => _controller.press(token),
   );
 
-  Widget _radical(Token token, String semanticLabel, {String? index}) => _key(
+  Widget _radical(Token token, {String? index}) => _key(
     RadicalLabel(index: index, size: _radicalSize),
-    semanticLabel,
+    speakToken(token),
     () => _controller.press(token),
   );
 
   Widget _function(MathFunction function) {
     final (name, isInverse) = MathSymbols.function(function);
-    return _token(
-      function,
-      name,
-      speakFunction(function),
-      superscript: isInverse ? '−1' : null,
-    );
+    return _token(function, name, superscript: isInverse ? '−1' : null);
   }
 
   Widget _toggle(
@@ -162,27 +152,27 @@ class _ScientificPanelState extends State<ScientificPanel> {
         'Dernier résultat',
         _controller.insertAnswer,
       ),
-      _token(Punctuation.exponent, 'EXP', 'Fois 10 puissance'),
+      _token(Punctuation.exponent, 'EXP'),
     ],
     [
-      _token(Postfix.factorial, 'n!', 'Factorielle'),
-      _token(Operator.combinations, 'nCr', 'Combinaisons'),
-      _token(Operator.permutations, 'nPr', 'Arrangements'),
-      _token(MathFunction.abs, '|x|', 'Valeur absolue'),
-      _token(Postfix.inverse, '1/x', 'Inverse'),
-      _token(Constant.e, 'e', 'Constante e'),
+      _token(Postfix.factorial, 'n!'),
+      _token(Operator.combinations, 'nCr'),
+      _token(Operator.permutations, 'nPr'),
+      _token(MathFunction.abs, '|x|'),
+      _token(Postfix.inverse, '1/x'),
+      _token(Constant.e, 'e'),
     ],
     [
       _isInverse
-          ? _token(Prefix.exponential, 'e', 'Exponentielle', superscript: 'x')
+          ? _token(Prefix.exponential, 'e', superscript: 'x')
           : _function(MathFunction.ln),
       _isInverse
-          ? _token(Prefix.powerOfTen, '10', '10 puissance', superscript: 'x')
+          ? _token(Prefix.powerOfTen, '10', superscript: 'x')
           : _function(MathFunction.log),
-      _token(Postfix.square, 'x', 'Au carré', superscript: '2'),
-      _radical(Operator.nthRoot, 'Racine n-ième', index: 'n'),
-      _radical(Prefix.cubeRoot, 'Racine cubique', index: '3'),
-      _token(Constant.pi, 'π', 'Pi'),
+      _token(Postfix.square, 'x', superscript: '2'),
+      _radical(Operator.nthRoot, index: 'n'),
+      _radical(Prefix.cubeRoot, index: '3'),
+      _token(Constant.pi, 'π'),
     ],
     [
       _toggle(
@@ -204,7 +194,7 @@ class _ScientificPanelState extends State<ScientificPanel> {
           (false, true) => hyperbolic,
           (true, true) => both,
         }),
-      _radical(Prefix.squareRoot, 'Racine carrée'),
+      _radical(Prefix.squareRoot),
     ],
   ]);
 }

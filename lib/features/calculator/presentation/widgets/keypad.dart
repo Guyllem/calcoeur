@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../../../../core/theme/velvet.dart';
 import '../../../../core/widgets/stroke_icon.dart';
 import '../../../../core/widgets/velvet_key.dart';
+import '../../domain/expression_speech.dart';
 import '../../domain/token.dart';
 import '../calculator_controller.dart';
 import 'key_label.dart';
@@ -51,8 +52,7 @@ class Keypad extends StatelessWidget {
 
   VelvetKey _key(
     Token token,
-    String label,
-    String semanticLabel, {
+    String label, {
     KeyTone tone = KeyTone.function,
     double size = _functionSize,
     Color color = Velvet.ink,
@@ -67,29 +67,22 @@ class Keypad extends StatelessWidget {
       isSign: isSign,
     ),
     tone: tone,
-    semanticLabel: semanticLabel,
+    semanticLabel: speakToken(token),
     onPressed: () => controller.press(token),
     onCancel: controller.cancelPress,
   );
 
-  VelvetKey _digit(int digit) => _key(
-    DigitToken(digit),
-    '$digit',
-    '$digit',
-    tone: KeyTone.digit,
-    size: _digitSize,
-  );
+  VelvetKey _digit(int digit) =>
+      _key(DigitToken(digit), '$digit', tone: KeyTone.digit, size: _digitSize);
 
-  VelvetKey _operator(Operator operator, String label, String semanticLabel) =>
-      _key(
-        operator,
-        label,
-        semanticLabel,
-        tone: KeyTone.operator,
-        size: _operatorSize,
-        color: Velvet.lilac,
-        isSign: true,
-      );
+  VelvetKey _operator(Operator operator, String label) => _key(
+    operator,
+    label,
+    tone: KeyTone.operator,
+    size: _operatorSize,
+    color: Velvet.lilac,
+    isSign: true,
+  );
 
   @override
   Widget build(BuildContext context) => KeyGrid([
@@ -106,8 +99,8 @@ class Keypad extends StatelessWidget {
         onPressed: onTogglePanel,
         onCancel: onTogglePanel,
       ),
-      _key(Punctuation.open, '(', 'Ouvrir la parenthèse', isSign: true),
-      _key(Punctuation.close, ')', 'Fermer la parenthèse', isSign: true),
+      _key(Punctuation.open, '(', isSign: true),
+      _key(Punctuation.close, ')', isSign: true),
       VelvetKey(
         label: const StrokeIcon(StrokeGlyph.backspace, size: 27),
         tone: KeyTone.function,
@@ -129,31 +122,25 @@ class Keypad extends StatelessWidget {
         onPressed: controller.clear,
         onCancel: controller.cancelPress,
       ),
-      _key(Postfix.percent, '%', 'Pour cent'),
-      _key(Operator.power, 'x', 'Puissance', superscript: 'y'),
-      _operator(Operator.divide, '÷', 'Divisé par'),
+      _key(Postfix.percent, '%'),
+      _key(Operator.power, 'x', superscript: 'y'),
+      _operator(Operator.divide, '÷'),
     ],
     [
       for (final digit in [7, 8, 9]) _digit(digit),
-      _operator(Operator.times, '×', 'Fois'),
+      _operator(Operator.times, '×'),
     ],
     [
       for (final digit in [4, 5, 6]) _digit(digit),
-      _operator(Operator.minus, '−', 'Moins'),
+      _operator(Operator.minus, '−'),
     ],
     [
       for (final digit in [1, 2, 3]) _digit(digit),
-      _operator(Operator.plus, '+', 'Plus'),
+      _operator(Operator.plus, '+'),
     ],
     [
       _digit(0),
-      _key(
-        Punctuation.comma,
-        ',',
-        'Virgule',
-        tone: KeyTone.digit,
-        size: _digitSize,
-      ),
+      _key(Punctuation.comma, ',', tone: KeyTone.digit, size: _digitSize),
       heart,
       VelvetKey(
         label: const KeyLabel('=', size: _operatorSize, isSign: true),

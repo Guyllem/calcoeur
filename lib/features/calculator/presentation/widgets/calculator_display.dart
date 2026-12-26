@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/theme/velvet.dart';
 import '../../domain/entry.dart';
-import '../../domain/expression_parser.dart';
 import '../../domain/expression_speech.dart';
 import '../../domain/number_text.dart';
 import '../calculator_controller.dart';
@@ -209,9 +208,7 @@ class _CalculatorDisplayState extends State<CalculatorDisplay>
     _notify(switch (caret) {
       0 => 'Curseur au début',
       _ when caret == tokens.length => 'Curseur à la fin',
-      _ =>
-        'Curseur après '
-            '${speakExpression(parseExpression([tokens[caret - 1]]))}',
+      _ => 'Curseur après ${speakToken(tokens[caret - 1]).toLowerCase()}',
     });
   }
 

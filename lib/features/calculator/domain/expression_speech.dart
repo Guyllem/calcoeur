@@ -2,23 +2,48 @@ import 'node.dart';
 import 'number_text.dart';
 import 'token.dart';
 
-/// Dit une fonction, pour le lecteur d'écran.
-String speakFunction(MathFunction function) => switch (function) {
-  MathFunction.sin => 'sinus',
-  MathFunction.cos => 'cosinus',
-  MathFunction.tan => 'tangente',
-  MathFunction.asin => 'arc sinus',
-  MathFunction.acos => 'arc cosinus',
-  MathFunction.atan => 'arc tangente',
-  MathFunction.sinh => 'sinus hyperbolique',
-  MathFunction.cosh => 'cosinus hyperbolique',
-  MathFunction.tanh => 'tangente hyperbolique',
-  MathFunction.asinh => 'argument sinus hyperbolique',
-  MathFunction.acosh => 'argument cosinus hyperbolique',
-  MathFunction.atanh => 'argument tangente hyperbolique',
-  MathFunction.ln => 'logarithme népérien',
-  MathFunction.log => 'logarithme décimal',
-  MathFunction.abs => 'valeur absolue',
+/// Nomme un élément seul, pour le lecteur d'écran : sa touche, ou ce que le
+/// curseur vient de passer.
+String speakToken(Token token) => switch (token) {
+  DigitToken(:final digit) => '$digit',
+  ValueToken(:final value) => speakResult(NumberText.of(value)),
+  Operator.plus => 'Plus',
+  Operator.minus => 'Moins',
+  Operator.times => 'Fois',
+  Operator.divide => 'Divisé par',
+  Operator.power => 'Puissance',
+  Operator.combinations => 'Combinaisons',
+  Operator.permutations => 'Arrangements',
+  Operator.nthRoot => 'Racine n-ième',
+  MathFunction.sin => 'Sinus',
+  MathFunction.cos => 'Cosinus',
+  MathFunction.tan => 'Tangente',
+  MathFunction.asin => 'Arc sinus',
+  MathFunction.acos => 'Arc cosinus',
+  MathFunction.atan => 'Arc tangente',
+  MathFunction.sinh => 'Sinus hyperbolique',
+  MathFunction.cosh => 'Cosinus hyperbolique',
+  MathFunction.tanh => 'Tangente hyperbolique',
+  MathFunction.asinh => 'Argument sinus hyperbolique',
+  MathFunction.acosh => 'Argument cosinus hyperbolique',
+  MathFunction.atanh => 'Argument tangente hyperbolique',
+  MathFunction.ln => 'Logarithme népérien',
+  MathFunction.log => 'Logarithme décimal',
+  MathFunction.abs => 'Valeur absolue',
+  Prefix.squareRoot => 'Racine carrée',
+  Prefix.cubeRoot => 'Racine cubique',
+  Prefix.exponential => 'Exponentielle',
+  Prefix.powerOfTen => '10 puissance',
+  Postfix.square => 'Au carré',
+  Postfix.inverse => 'Inverse',
+  Postfix.factorial => 'Factorielle',
+  Postfix.percent => 'Pour cent',
+  Constant.pi => 'Pi',
+  Constant.e => 'Constante e',
+  Punctuation.comma => 'Virgule',
+  Punctuation.exponent => 'Fois 10 puissance',
+  Punctuation.open => 'Ouvrir la parenthèse',
+  Punctuation.close => 'Fermer la parenthèse',
 };
 
 /// Dit un résultat, pour le lecteur d'écran.
@@ -54,8 +79,8 @@ String _speak(Node node) => switch (node) {
   BinaryNode() => _speakBinary(node),
   PowerNode(:final base, :final exponent) =>
     '${_speak(base)} puissance ${_speak(exponent)}',
-  ExponentialNode(:final prefix, :final exponent) =>
-    '${prefix == Prefix.powerOfTen ? '10' : 'e'} puissance ${_speak(exponent)}',
+  ExponentialNode(:final base, :final exponent) =>
+    '$base puissance ${_speak(exponent)}',
   PostfixNode(:final postfix, :final operand) => switch (postfix) {
     Postfix.square => '${_speak(operand)} au carré',
     Postfix.inverse => '${_speak(operand)} puissance moins 1',
@@ -67,7 +92,8 @@ String _speak(Node node) => switch (node) {
   RootNode(:final cubic, :final radicand) =>
     'racine ${cubic ? 'cubique' : 'carrée'} de ${_speak(radicand)}',
   CallNode(:final function, :final argument, :final closed) =>
-    '${speakFunction(function)} de ${_speak(argument)}${closed ? _closing : ''}',
+    '${speakToken(function).toLowerCase()} de '
+        '${_speak(argument)}${closed ? _closing : ''}',
   GroupNode(:final content, :final opened, :final closed) =>
     '${opened ? _opening : ''}${_speak(content)}${closed ? _closing : ''}',
 };

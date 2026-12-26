@@ -18,8 +18,7 @@ String _write(Node node) => switch (node) {
   BinaryNode() => _writeBinary(node),
   PowerNode(:final base, :final exponent) =>
     '${_write(base)}^${_write(exponent)}',
-  ExponentialNode(:final prefix, :final exponent) =>
-    '${prefix == Prefix.powerOfTen ? '10' : 'e'}^${_write(exponent)}',
+  ExponentialNode(:final base, :final exponent) => '$base^${_write(exponent)}',
   PostfixNode(:final postfix, operand: final PostfixNode operand)
       when _isRaised(postfix) && _isRaised(operand.postfix) =>
     '(${_write(operand)})${_postfixSign(postfix)}',

@@ -69,10 +69,11 @@ final class Evaluator {
       _value(base),
       _value(exponent),
     ),
-    ExponentialNode(:final prefix, :final exponent) =>
-      prefix == Prefix.powerOfTen
-          ? math.pow(Decimal.ten, _value(exponent))
-          : math.exp(_value(exponent)),
+    ExponentialNode(base: 'e', :final exponent) => math.exp(_value(exponent)),
+    ExponentialNode(:final base, :final exponent) => math.pow(
+      Decimal.tryParse(base)!,
+      _value(exponent),
+    ),
     PostfixNode(:final postfix, :final operand) => _postfix(
       postfix,
       _value(operand),

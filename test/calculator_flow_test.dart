@@ -47,13 +47,13 @@ void main() {
     await app.togglePanel();
     await app.press('Fonctions inverses');
     await tester.pumpAndSettle();
-    await app.press('arc sinus');
+    await app.press('Arc sinus');
     await app.type('1)');
     expect(app.display.$2, 'aperçu : 90');
     await app.press('Exponentielle');
     await app.press('Fonctions hyperboliques');
     await tester.pumpAndSettle();
-    expect(app.key('argument sinus hyperbolique'), findsOneWidget);
+    expect(app.key('Argument sinus hyperbolique'), findsOneWidget);
   });
 
   testWidgets('l’unité d’angle est visible et change le calcul', (
@@ -62,7 +62,7 @@ void main() {
     final app = AppRobot(tester);
     await app.open();
     await app.togglePanel();
-    await app.press('sinus');
+    await app.press('Sinus');
     await app.type('90');
     expect(app.display.$2, 'aperçu : 1');
 
@@ -642,7 +642,7 @@ void main() {
     await app.open();
     await app.press('Angles en degrés. Passer en radians');
     await app.togglePanel();
-    await app.press('sinus');
+    await app.press('Sinus');
     await app.type('1=');
     const answer = ('sinus de 1', 'égale 0,841470984808');
     expect(app.display, answer);
