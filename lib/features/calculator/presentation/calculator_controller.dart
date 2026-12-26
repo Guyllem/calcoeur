@@ -33,6 +33,10 @@ class CalculatorController extends ChangeNotifier {
 
   static const historyLimit = 100;
 
+  /// Le plus long calcul que l'on peut coller, en éléments. L'analyse étant
+  /// récursive, un texte démesuré ferait déborder la pile.
+  static const _pasteLimit = 1000;
+
   /// Le nombre d'appuis que l'on sait défaire : un par doigt.
   static const _fingers = 10;
 
@@ -207,10 +211,12 @@ class CalculatorController extends ChangeNotifier {
     null => writeText(_expression),
   };
 
-  /// Colle un calcul au curseur, ou rend `false` si le texte n'en est pas un.
+  /// Colle un calcul au curseur, ou rend `false` si le texte n'en est pas un ou
+  /// s'il est trop long.
   bool paste(String text) {
     final tokens = readText(text);
     if (tokens == null) return false;
+    if (_entry.tokens.length + tokens.length > _pasteLimit) return false;
     _edit(_entry.insertAll(tokens));
     return true;
   }

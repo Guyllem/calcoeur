@@ -316,6 +316,17 @@ void main() {
       expect(entry(), '1234,5 + 1');
     });
 
+    test('refuse un calcul démesuré, même collé en plusieurs fois', () {
+      String sum(int terms) => List.filled(terms, '1').join('+');
+      expect(controller.paste(sum(5000)), isFalse);
+      expect(controller.entry.isEmpty, isTrue);
+
+      expect(controller.paste(sum(400)), isTrue);
+      expect(controller.preview, Decimal.fromInt(400));
+      controller.press(Operator.plus);
+      expect(controller.paste(sum(400)), isFalse);
+    });
+
     test('refuse le reste sans toucher à la saisie', () {
       type('12');
       expect(controller.paste('bonjour'), isFalse);
