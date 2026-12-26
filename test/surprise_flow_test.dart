@@ -744,7 +744,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 380));
       await app.press('Une surprise');
-      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle(const Duration(milliseconds: 16));
       expect(find.text('On y va ?'), findsOneWidget);
     });
   });
