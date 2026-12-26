@@ -107,11 +107,14 @@ class ContentsTest {
             report.errors.clear()
         }
 
-        write("messagerie.json")
-        check()
-        assertEquals(emptyList(), report.errors)
-        assertContains(report.warnings.single(), "messagerie.json")
-        root.resolve("messagerie.json").delete()
+        for (name in listOf("messagerie.json", "icon.json", "icon (1).json", "icon.txt")) {
+            write(name)
+            report.warnings.clear()
+            check()
+            assertEquals(emptyList(), report.errors)
+            assertContains(report.warnings.single(), name)
+            root.resolve(name).delete()
+        }
 
         write("messages.json", MESSAGE)
         for (name in listOf("messages.json.txt", "messages - Copie.json")) {
