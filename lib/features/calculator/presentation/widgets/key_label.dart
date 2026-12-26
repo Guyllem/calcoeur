@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../../../core/theme/velvet.dart';
+import '../math/math_mark.dart';
 import '../math/math_symbols.dart';
 
 /// La taille d'un libellé, qui suit celle choisie dans les réglages du téléphone.
@@ -12,16 +13,6 @@ const _digitCenter = 0.355;
 
 /// La hauteur de l'axe des opérateurs et des parenthèses, un peu plus bas.
 const _signCenter = 0.285;
-
-void _write(Canvas canvas, TextPainter text, double x, double baseline) =>
-    text.paint(
-      canvas,
-      Offset(
-        x,
-        baseline -
-            text.computeDistanceToActualBaseline(TextBaseline.alphabetic),
-      ),
-    );
 
 /// Ce qui est écrit sur une touche, exposant compris.
 ///
@@ -78,9 +69,9 @@ class _LabelPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size area) {
     final baseline = area.height / 2 + center * size;
-    _write(canvas, base, 0, baseline);
+    TextMark(base, 0, baseline).paint(canvas);
     if (script case final script?) {
-      _write(canvas, script, base.width, baseline - 0.36 * size);
+      TextMark(script, base.width, baseline - 0.36 * size).paint(canvas);
     }
   }
 
@@ -128,7 +119,7 @@ class _RadicalPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size area) {
     final baseline = area.height / 2 + _digitCenter * size;
-    canvas.drawPath(
+    PathMark(
       MathSymbols.radical(
         left: 0.08 * size,
         right: 0.92 * size,
@@ -136,20 +127,12 @@ class _RadicalPainter extends CustomPainter {
         bottom: baseline + 0.04 * size,
         size: size,
       ),
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = MathSymbols.strokeWidth * size
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
+      color,
+      strokeWidth: MathSymbols.strokeWidth * size,
+    ).paint(canvas);
     if (index case final index?) {
-      _write(
-        canvas,
-        index,
-        0.17 * size - index.width / 2,
-        baseline - 0.42 * size,
-      );
+      final left = 0.17 * size - index.width / 2;
+      TextMark(index, left, baseline - 0.42 * size).paint(canvas);
     }
   }
 
