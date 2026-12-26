@@ -5,9 +5,9 @@ import 'package:flutter/material.dart';
 import 'core/french_localizations.dart';
 import 'core/theme/velvet.dart';
 import 'features/calculator/data/calculator_storage.dart';
+import 'features/calculator/data/entry_keeper.dart';
 import 'features/calculator/presentation/calculator_controller.dart';
 import 'features/calculator/presentation/calculator_screen.dart';
-import 'features/calculator/presentation/restorable_entry.dart';
 import 'features/calculator/presentation/widgets/history_sheet.dart';
 import 'features/surprises/data/surprise_repository.dart';
 import 'features/surprises/presentation/secret_note.dart';
@@ -25,7 +25,6 @@ class CalcoeurApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
-    restorationScopeId: 'app',
     color: Velvet.night,
     supportedLocales: const [FrenchLocalizations.locale],
     localizationsDelegates: FrenchLocalizations.delegates,
@@ -34,7 +33,6 @@ class CalcoeurApp extends StatelessWidget {
       fontFamily: Velvet.fontFamily,
       colorScheme: const ColorScheme.dark(
         surface: Velvet.panel,
-        surfaceContainer: Velvet.plum,
         onSurface: Velvet.ink,
         primary: Velvet.lilac,
         onPrimary: Velvet.night,
@@ -57,34 +55,35 @@ class _Home extends StatefulWidget {
   State<_Home> createState() => _HomeState();
 }
 
-class _HomeState extends State<_Home> with RestorationMixin {
+class _HomeState extends State<_Home> {
   late final _calculator = CalculatorController(widget.storage);
   late final _surprises = SurpriseController(widget.surprises);
-  final _typed = RestorableEntry();
-
-  @override
-  String get restorationId => 'calculatrice';
-
-  @override
-  void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
-    registerForRestoration(_typed, 'saisie');
-    _calculator.resume(_typed.value);
-  }
+  final _keeper = EntryKeeper();
 
   @override
   void initState() {
     super.initState();
-    _calculator.addListener(() => _typed.value = _calculator.entry);
-    unawaited(_calculator.restore());
+    unawaited(_restore());
     // Les contenus personnels attendent que la calculatrice soit à l'écran.
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => unawaited(_surprises.warmUp()),
     );
   }
 
+  /// Retrouve ce que la calculatrice a retenu, puis la saisie si Android avait
+  /// fermé l'app. Rien n'attend : on peut déjà calculer.
+  Future<void> _restore() async {
+    final (typed, _) = await (_keeper.load(), _calculator.restore()).wait;
+    if (!mounted) return;
+    void keep() => _keeper.save(_calculator.entry);
+    _calculator
+      ..resume(typed)
+      ..addListener(keep);
+    keep();
+  }
+
   @override
   void dispose() {
-    _typed.dispose();
     _calculator.dispose();
     super.dispose();
   }

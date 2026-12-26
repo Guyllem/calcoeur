@@ -278,6 +278,35 @@ void main() {
     });
   });
 
+  group('reprise après une fermeture par Android', () {
+    test('rend les éléments et le curseur tels quels', () {
+      for (final entry in [
+        const Entry.empty(),
+        type('12*3').moveCaret(2),
+        type('2+3').moveCaret(1).erase(),
+        type('1005*3').moveCaret(1).erase(),
+      ]) {
+        final resumed = Entry.decode(entry.encode());
+        expect(resumed.tokens, entry.tokens);
+        expect(resumed.caret, entry.caret);
+        expect(resumed.isAnswered, isFalse);
+      }
+    });
+
+    test('ignore une saisie dont un élément est inconnu', () {
+      expect(Entry.decode([null, 2, '1', 'zut']).isEmpty, isTrue);
+    });
+
+    test('rend un résultat, et l’expression d’où il vient', () {
+      final answered = type('2+3').answer(Decimal.fromInt(5));
+      final resumed = Entry.decode(answered.encode());
+      expect(resumed.result, Decimal.fromInt(5));
+      expect(resumed.text, '2 + 3');
+      expect(resumed.erase().text, '2 + 3');
+      expect(resumed.erase().isAnswered, isFalse);
+    });
+  });
+
   test('sait si un opérande est attendu au curseur', () {
     expect(const Entry.empty().awaitsOperand, isTrue);
     expect(type('5+').awaitsOperand, isTrue);

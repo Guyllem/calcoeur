@@ -73,6 +73,7 @@ class _CalculatorDisplayState extends State<CalculatorDisplay>
     super.initState();
     _compose();
     _controller.addListener(_update);
+    _answer.addListener(_revealCaret);
   }
 
   @override
@@ -111,7 +112,7 @@ class _CalculatorDisplayState extends State<CalculatorDisplay>
       _compose();
     });
     _animateFrom(previous, isSameCalculation: isSameCalculation);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _revealCaret());
+    _revealCaret();
   }
 
   /// Lance les animations qu'appelle le changement. Un nouvel appui les
@@ -123,7 +124,8 @@ class _CalculatorDisplayState extends State<CalculatorDisplay>
         : _resize.value = 1;
 
     if (_entry.isAnswered && !previous.isAnswered) {
-      isStill ? _answer.value = 1 : _answer.forward(from: 0);
+      final isResumed = previous.isEmpty;
+      isResumed || isStill ? _answer.value = 1 : _answer.forward(from: 0);
     } else if (!_entry.isAnswered) {
       final reopens = previous.isAnswered && previous.tokens == _entry.tokens;
       reopens && !isStill ? _answer.reverse() : _answer.value = 0;
@@ -144,8 +146,9 @@ class _CalculatorDisplayState extends State<CalculatorDisplay>
     );
   }
 
-  /// Fait défiler juste assez pour que le curseur reste visible.
-  void _revealCaret() {
+  /// Fait défiler juste assez pour que le curseur reste visible, une fois la
+  /// ligne mise en page.
+  void _revealCaret() => WidgetsBinding.instance.addPostFrameCallback((_) {
     if (!mounted || !_scroll.hasClients) return;
     const edge = DisplayMetrics.margin;
     final position = _scroll.position;
@@ -163,7 +166,7 @@ class _CalculatorDisplayState extends State<CalculatorDisplay>
         ? 0.0
         : (position.pixels + hidden).clamp(0.0, position.maxScrollExtent);
     if (target != position.pixels) position.jumpTo(target);
-  }
+  });
 
   /// Pose le curseur sous le doigt.
   void _placeCaret(Offset position) {
@@ -245,7 +248,7 @@ class _CalculatorDisplayState extends State<CalculatorDisplay>
       final metrics = DisplayMetrics(constraints.biggest);
       if (_size != metrics.size) {
         _size = metrics.size;
-        WidgetsBinding.instance.addPostFrameCallback((_) => _revealCaret());
+        _revealCaret();
       }
       return Stack(
         fit: StackFit.expand,

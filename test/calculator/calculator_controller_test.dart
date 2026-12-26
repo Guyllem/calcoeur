@@ -2,6 +2,7 @@ import 'package:calcoeur/core/numbers/calc_error.dart';
 import 'package:calcoeur/core/numbers/decimal.dart';
 import 'package:calcoeur/features/calculator/data/calculator_storage.dart';
 import 'package:calcoeur/features/calculator/domain/angle_unit.dart';
+import 'package:calcoeur/features/calculator/domain/entry.dart';
 import 'package:calcoeur/features/calculator/domain/expression_text.dart';
 import 'package:calcoeur/features/calculator/domain/token.dart';
 import 'package:calcoeur/features/calculator/presentation/calculator_controller.dart';
@@ -317,6 +318,17 @@ void main() {
     await later.restore();
     expect(later.history.value, hasLength(3));
     expect(later.angleUnit.value, AngleUnit.radians);
+  });
+
+  test('un appui plus rapide que le lancement garde sa saisie', () {
+    final resumed = const Entry.empty().insertAll(readText('2+3')!);
+    controller.resume(resumed);
+    expect(entry(), '2 + 3');
+    controller
+      ..clear()
+      ..press(const DigitToken(7))
+      ..resume(resumed);
+    expect(entry(), '7');
   });
 
   test('tout est retrouvé au lancement suivant', () async {

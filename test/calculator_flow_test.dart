@@ -8,6 +8,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/app_robot.dart';
 
+/// La place de chaque ligne peinte dans l'affichage.
+List<LinePlacement> _placements(WidgetTester tester) => [
+  for (final line in tester.widgetList<CustomPaint>(find.byType(CustomPaint)))
+    if (line.painter case final MathLinePainter painter) painter.placement,
+];
+
 /// Les parcours de la calculatrice, au doigt et à l'écran.
 void main() {
   testWidgets('montre le résultat en direct, puis « = » le confirme', (
@@ -569,6 +575,27 @@ void main() {
     expect(caret.right, lessThanOrEqualTo(411));
   });
 
+  testWidgets(
+    'rouvrir un long calcul par son début garde le curseur à l’écran',
+    (tester) async {
+      final app = AppRobot(tester);
+      await app.open();
+      await app.type('123456+123456+123456=');
+      await app.settle();
+      final display = tester.getRect(find.byType(CalculatorDisplay));
+      final solved = _placements(tester).first;
+      await tester.tapAt(Offset(26, display.top + solved.baseline - 8));
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        final caret = tester.getRect(find.byType(BlinkingCaret));
+        expect(caret.left, greaterThanOrEqualTo(0), reason: 'image $i');
+        expect(caret.right, lessThanOrEqualTo(411), reason: 'image $i');
+      }
+      await app.type('9');
+      expect(app.display.$1, startsWith('9123456 plus'));
+    },
+  );
+
   testWidgets('au retour dans l’app, le curseur est visible aussitôt', (
     tester,
   ) async {
@@ -625,9 +652,15 @@ void main() {
     await app.open();
     await app.type('2+3=*7');
     expect(app.display, ('5 fois 7', 'aperçu : 35'));
+    await tester.tapAt(
+      Offset(2, tester.getCenter(find.byType(BlinkingCaret)).dy),
+    );
+    await tester.pump();
     await tester.restartAndRestore();
     await app.settle();
     expect(app.display, ('5 fois 7', 'aperçu : 35'));
+    await app.type('9');
+    expect(app.display.$1, '9 fois 5 fois 7', reason: 'curseur au début');
 
     await app.press('Tout effacer');
     await tester.restartAndRestore();
@@ -644,12 +677,18 @@ void main() {
     await app.togglePanel();
     await app.press('Sinus');
     await app.type('1=');
+    await app.togglePanel();
     const answer = ('sinus de 1', 'égale 0,841470984808');
     expect(app.display, answer);
+    final placements = _placements(tester);
 
     await tester.restartAndRestore();
-    expect(app.display, answer, reason: 'dès la première image');
-    await app.settle();
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      if (app.display == ('Rien de saisi', '')) continue;
+      expect(app.display, answer);
+      expect(_placements(tester), placements, reason: 'déjà en place');
+    }
     expect(app.display, answer);
     await app.type('7');
     expect(app.display.$1, '7');

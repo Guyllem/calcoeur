@@ -10,6 +10,15 @@ final class Entry {
 
   const Entry._(this.tokens, this.caret, {this.result, this._previous});
 
+  /// Relit une saisie écrite par [encode], ou rien si un élément est inconnu.
+  factory Entry.decode(List<Object?> data) {
+    final [result as String?, caret as int, ...ids] = data;
+    final tokens = [for (final id in ids) ?decodeToken(id! as String)];
+    if (tokens.length < ids.length) return const Entry.empty();
+    final entry = Entry._(List.unmodifiable(tokens), caret);
+    return result == null ? entry : entry.answer(Decimal.tryParse(result)!);
+  }
+
   final List<Token> tokens;
 
   /// La place du curseur : entre `tokens[caret - 1]` et `tokens[caret]`.
@@ -95,6 +104,13 @@ final class Entry {
         ? next
         : Entry._(next.tokens, next.caret, previous: this);
   }
+
+  /// Écrit la saisie telle quelle, curseur et résultat compris.
+  List<Object?> encode() => [
+    result?.toString(),
+    caret,
+    for (final token in tokens) encodeToken(token),
+  ];
 
   /// Affiche [value] comme résultat de l'expression.
   Entry answer(Decimal value) {

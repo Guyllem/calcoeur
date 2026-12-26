@@ -92,9 +92,9 @@ class CalculatorController extends ChangeNotifier {
     _show(_entry);
   }
 
-  /// Reprend la saisie là où elle en était.
+  /// Reprend la saisie là où elle en était, si aucun appui ne l'a devancée.
   void resume(Entry entry) {
-    if (!entry.isEmpty) _show(entry);
+    if (_entry.isEmpty) _show(entry);
   }
 
   void press(Token token) => _edit(_entry.insert(token));
