@@ -57,9 +57,9 @@ private fun soundProblem(sound: String, sounds: List<String>): String? = when {
 
 /**
  * Un nom sans majuscules et avec ses accents neutralisés : un Mac ne les écrit pas comme un clavier. L'app compare les
- * sons de même.
+ * sons de même, lettre par lettre.
  */
-private fun String.neutralized() = replace(ACCENTED, "?").lowercase()
+private fun String.neutralized() = replace(ACCENTED, "?").map(Char::lowercaseChar).joinToString("")
 
 /** Lit les écritures que l'app sait lire, espaces et virgule compris. */
 private fun numberIn(value: JsonValue): BigDecimal? {

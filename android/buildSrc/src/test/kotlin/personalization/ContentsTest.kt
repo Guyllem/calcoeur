@@ -86,6 +86,11 @@ class ContentsTest {
             "messages.json.json" to "messages.json",
             "message.json" to "messages.json",
             "messages.txt" to "messages.json",
+            "Messages.json" to "messages.json",
+            "messages.example - Copie.json" to "messages.json",
+            "messages - Copie (2).json" to "messages.json",
+            "app.example copie.json" to "app.json",
+            "game (1).json" to "game.json",
             "Game.json.txt" to "game.json",
             "icon.png.jpg" to "icon.png",
             "icon.png.png" to "icon.png",
@@ -96,16 +101,27 @@ class ContentsTest {
             write(name)
             check()
             report.errors.assertOnly("$name :", "renommez ce fichier en $expected")
-            assertEquals(name.startsWith(expected, ignoreCase = true), "Extensions de noms de fichiers" in report.errors.single())
+            val hasHiddenEnd = name.length > expected.length && name.startsWith(expected, ignoreCase = true)
+            assertEquals(hasHiddenEnd, "Extensions de noms de fichiers" in report.errors.single(), name)
             root.resolve(name).delete()
             report.errors.clear()
         }
 
-        write("messages.json.txt")
-        write("messages.json", MESSAGE)
+        write("messagerie.json")
         check()
         assertEquals(emptyList(), report.errors)
-        assertContains(report.warnings.single(), "messages.json.txt")
+        assertContains(report.warnings.single(), "messagerie.json")
+        root.resolve("messagerie.json").delete()
+
+        write("messages.json", MESSAGE)
+        for (name in listOf("messages.json.txt", "messages - Copie.json")) {
+            write(name)
+            report.warnings.clear()
+            check()
+            assertEquals(emptyList(), report.errors)
+            assertContains(report.warnings.single(), name)
+            root.resolve(name).delete()
+        }
     }
 
     @Test

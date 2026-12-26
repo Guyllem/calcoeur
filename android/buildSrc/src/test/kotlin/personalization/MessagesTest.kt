@@ -57,6 +57,7 @@ class MessagesTest {
         )
         for ((name, file) in writings) assertEquals(emptyList(), check(name, file), file)
         check("Песня.mp3", "Город.mp3").assertOnly("introuvable")
+        check("οδος μου.mp3", "ΟΔΟΣ ΜΟΥ.mp3").assertOnly("introuvable")
         check("Noel.mp3", "Noël.mp3").assertOnly("introuvable", "« Noël.mp3 »")
     }
 

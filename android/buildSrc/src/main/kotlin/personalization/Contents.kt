@@ -66,7 +66,8 @@ private fun checkNames(root: File, report: Report) {
             root.resolve(name).isDirectory ->
                 report.warnings += "$name/ : ce dossier est ignoré. Déposez vos fichiers dans images/, gifs/ ou audio/"
             intended != null -> {
-                val help = if (name.startsWith(intended, ignoreCase = true)) ". $HIDDEN_EXTENSIONS" else ""
+                val hasHiddenEnd = name.length > intended.length && name.startsWith(intended, ignoreCase = true)
+                val help = if (hasHiddenEnd) ". $HIDDEN_EXTENSIONS" else ""
                 report.errors += "$name : renommez ce fichier en $intended, sinon l'app l'ignorera$help"
             }
             extension in IMAGES + RECENT_PHONES_ONLY ->
@@ -81,10 +82,16 @@ private fun checkNames(root: File, report: Report) {
 private fun intendedName(name: String, extension: String, missing: List<String>): String? =
     missing.find { name.startsWith(it, ignoreCase = true) } ?: when (extension) {
         in IMAGES, in RECENT_PHONES_ONLY -> missing.find { it == "icon.png" && ICON_NAME.matchesAt(name, 0) }
-        "json" -> closest(name, missing - "icon.png")
+        "json" -> missing.find { isCopyOf(name, it) } ?: closest(name, missing - "icon.png")
         "txt", "" -> closest(name, missing - "icon.png", typos = 1)
         else -> null
     }
+
+/** Vrai pour « messages - Copie.json », « messages.example copie.json » ou « messages (1).json ». */
+private fun isCopyOf(name: String, expected: String): Boolean {
+    val stem = expected.substringBefore('.')
+    return name.startsWith(stem, ignoreCase = true) && !name[stem.length].isLetterOrDigit()
+}
 
 private fun checkIcon(file: File, report: Report) {
     try {
