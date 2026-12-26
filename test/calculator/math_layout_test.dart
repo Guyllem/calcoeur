@@ -84,6 +84,24 @@ void main() {
       expect(open.width, greaterThan(open.stopAt(2).x));
     });
 
+    test(
+      'entoure un nombre dont la suite ne semblerait prendre que la fin',
+      () {
+        final minusFive = ValueToken(Decimal.fromInt(-5));
+        const two = DigitToken(2);
+        double width(List<Token> tokens) => layoutOf(tokens).width;
+
+        expect(width([minusFive, Postfix.factorial]), layout('(-5)!').width);
+        expect(
+          width([minusFive, Operator.combinations, two]),
+          layout('(-5) C 2').width,
+        );
+        expect(layout('2E5!').width, layout('(2E5)!').width);
+        expect(width([minusFive, Postfix.percent]), layout('-5%').width);
+        expect(width([minusFive, Operator.times, two]), layout('-5×2').width);
+      },
+    );
+
     test('couvre d’une barre plus haute ce qui est sous la racine', () {
       expect(layout('√2^3').ascent, greaterThan(layout('2^3').ascent));
     });

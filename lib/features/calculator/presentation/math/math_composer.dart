@@ -51,8 +51,7 @@ final class MathComposer {
           ..stops.add(CaretStop(_pen.x, raised));
         return below | compose(exponent, raised);
 
-      case ExponentialNode(:final prefix, :final exponent):
-        final base = prefix == Prefix.powerOfTen ? '10' : 'e';
+      case ExponentialNode(:final base, :final exponent):
         final raised = _scriptAbove(level.digits, level);
         _pen
           ..token(node.start, base, level)
@@ -162,7 +161,11 @@ final class MathComposer {
   }
 
   Extent _binary(BinaryNode node, Level level) {
-    final left = compose(node.left, level);
+    final left = switch (node.operator) {
+      Operator.combinations ||
+      Operator.permutations => _whole(node.left, level),
+      _ => compose(node.left, level),
+    };
     final gap = (level.baseline == 0 ? _operatorGap : 0.06) * level.size;
     if (!node.implicit) {
       final index = node.left.end;
@@ -184,20 +187,33 @@ final class MathComposer {
     return left | compose(node.right, level);
   }
 
-  /// Compose la base d'une puissance, entre parenthèses discrètes si, sans
-  /// elles, l'exposant semblait porter sur autre chose : « (2²)³ ».
-  Extent _base(Node base, Level level) {
-    final isAmbiguous = switch (base) {
-      PowerNode() || ExponentialNode() => true,
-      PostfixNode(:final postfix) => MathSymbols.postfix(postfix).$2,
-      ValueNode(:final value) =>
-        value.isNegative ? base.start == 0 : NumberText.of(value).isScientific,
-      NumberNode(:final source) => source.contains('e'),
-      _ => false,
-    };
-    if (!isAmbiguous) return compose(base, level);
+  /// Compose la base d'une puissance ou d'une factorielle, entre parenthèses
+  /// discrètes si elle porte déjà un exposant : « (2²)³ ».
+  Extent _base(Node base, Level level) => switch (base) {
+    PowerNode() || ExponentialNode() => _grouped(base, level),
+    PostfixNode(:final postfix) when MathSymbols.postfix(postfix).$2 =>
+      _grouped(base, level),
+    _ => _whole(base, level),
+  };
+
+  /// Compose un opérande, entre parenthèses discrètes si c'est un nombre dont la
+  /// suite ne semblerait prendre que la fin : « (−5)! », « (2×10³)² ».
+  Extent _whole(Node node, Level level) => switch (node) {
+    ValueNode(:final value)
+        when value.isNegative
+            ? node.start == 0
+            : NumberText.of(value).isScientific =>
+      _grouped(node, level),
+    NumberNode(:final source) when source.contains('e') => _grouped(
+      node,
+      level,
+    ),
+    _ => compose(node, level),
+  };
+
+  Extent _grouped(Node node, Level level) {
     _pen.ghost('(', level);
-    final extent = compose(base, level);
+    final extent = compose(node, level);
     _pen.ghost(')', level);
     return extent | level.brackets;
   }
@@ -211,7 +227,9 @@ final class MathComposer {
     final index = node.end - 1;
     final (sign, isRaised) = MathSymbols.postfix(node.postfix);
     if (!isRaised) {
-      final operand = compose(node.operand, level);
+      final operand = node.postfix == Postfix.factorial
+          ? _base(node.operand, level)
+          : compose(node.operand, level);
       _pen.token(index, sign, level, Velvet.lilac);
       return operand | level.digits;
     }
