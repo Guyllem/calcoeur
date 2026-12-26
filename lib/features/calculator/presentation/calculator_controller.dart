@@ -48,9 +48,9 @@ class CalculatorController extends ChangeNotifier {
   /// L'historique que la personne vient d'effacer, jusqu'au calcul suivant.
   List<Calculation>? _erased;
 
-  /// Le calcul que la dernière reprise a remplacé et son unité d'angle, tant que
-  /// la personne n'en choisit pas une autre.
-  (Entry, AngleUnit)? _replaced;
+  /// L'unité d'angle de chaque calcul inachevé qu'une reprise a remplacé, tant
+  /// que la personne n'en choisit pas une autre.
+  final _replacedUnits = Map<Entry, AngleUnit>.identity();
 
   Entry _entry = const Entry.empty();
   final _undos = <_Snapshot>[];
@@ -107,9 +107,7 @@ class CalculatorController extends ChangeNotifier {
   void erase() {
     _mark();
     final next = _entry.erase();
-    if (_replaced case (final entry, final unit) when identical(entry, next)) {
-      _setAngleUnit(unit);
-    }
+    if (_replacedUnits[next] case final unit?) _setAngleUnit(unit);
     _show(next);
   }
 
@@ -163,7 +161,7 @@ class CalculatorController extends ChangeNotifier {
   void subtractFromMemory() => _accumulate((total, value) => total - value);
 
   void toggleAngleUnit() {
-    _replaced = null;
+    _replacedUnits.clear();
     _setAngleUnit(
       angleUnit.value == AngleUnit.degrees
           ? AngleUnit.radians
@@ -179,7 +177,7 @@ class CalculatorController extends ChangeNotifier {
     if (_entry.awaitsOperand && !_entry.isEmpty) {
       return press(ValueToken(calculation.result));
     }
-    _replaced = (_entry, angleUnit.value);
+    if (!_entry.isEmpty) _replacedUnits[_entry] = angleUnit.value;
     if (calculation.usesAngles) _setAngleUnit(calculation.angleUnit);
     _edit(_entry.replaceWith(calculation.tokens));
   }

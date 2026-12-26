@@ -223,6 +223,43 @@ void main() {
       );
     });
 
+    test('des lignes reprises de suite s’effacent chacune avec son unité', () {
+      solve('2+3');
+      controller.toggleAngleUnit();
+      solve('cos(π)');
+      controller
+        ..clear()
+        ..toggleAngleUnit();
+      final [inRadians, withoutAngle] = controller.history.value;
+      type('sin(30)');
+      controller
+        ..reuse(inRadians)
+        ..reuse(withoutAngle)
+        ..erase();
+      expect(entry(), 'cos(π)');
+      expect(controller.angleUnit.value, AngleUnit.radians);
+
+      controller.erase();
+      expect(entry(), 'sin(30)');
+      expect(controller.angleUnit.value, AngleUnit.degrees);
+    });
+
+    test('AC garde l’unité d’une ligne reprise, même si l’on efface', () {
+      controller.toggleAngleUnit();
+      solve('cos(π)');
+      controller
+        ..clear()
+        ..toggleAngleUnit()
+        ..reuse(controller.history.value.single)
+        ..clear()
+        ..erase();
+      expect(controller.angleUnit.value, AngleUnit.radians);
+
+      type('5');
+      controller.erase();
+      expect(controller.angleUnit.value, AngleUnit.radians);
+    });
+
     test('un calcul sans angle laisse l’unité en place', () {
       solve('2+3');
       controller
