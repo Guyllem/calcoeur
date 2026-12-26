@@ -13,7 +13,7 @@ Calculatrice scientifique Android (Flutter) que l'on personnalise pour l'offrir.
 
 - **Feature-first** dans `lib/features/`, chaque feature découpée en `domain/` (Dart pur), `data/` et `presentation/`.
   Elles ne se connaissent pas : `lib/app.dart` les relie, et `lib/core/` porte ce qu'elles partagent (couleurs,
-  touches, icônes, nombres décimaux, stockage).
+  touches, icônes, nombres décimaux, stockage, fenêtre Android).
 - État : `ChangeNotifier` et `ValueNotifier` de Flutter, sans librairie. Un appui ne reconstruit que l'affichage.
 - Une expression est une `List<Token>`, saisie par `Entry` (immuable). `parseExpression` en fait un arbre `Node`,
   qui sert au calcul (`Evaluator`), au dessin (`MathLayout`), à la copie (`writeText`) et à TalkBack
