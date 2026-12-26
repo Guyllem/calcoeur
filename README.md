@@ -4,7 +4,7 @@
 
 # Calcœur
 
-**Une calculatrice scientifique à offrir, avec des mots doux cachés dedans.**
+**Une calculatrice scientifique à offrir.**
 
 <img src="docs/captures/calcul.png" width="24%" alt="Un calcul avec une racine carrée et son résultat">
 <img src="docs/captures/scientifique.png" width="24%" alt="Le clavier scientifique ouvert">
