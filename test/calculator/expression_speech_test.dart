@@ -18,8 +18,9 @@ void main() {
     '-5 − 3': 'moins 5 moins 3',
     '2^3': '2 puissance 3',
     '3²': '3 au carré',
-    '4⁻¹': '4 puissance moins 1',
-    '5!': 'factorielle de 5',
+    '4⁻¹': '4 inverse',
+    '4^-1': '4 puissance moins 1',
+    '5!': '5 factorielle',
     '50%': '50 pour cent',
     '2π': '2 fois pi',
     'sin(30': 'sinus de 30',
@@ -40,11 +41,25 @@ void main() {
     '5 C 2': 'combinaisons de 2 parmi 5',
     '5 P 2': 'arrangements de 2 parmi 5',
     '10^3': '10 puissance 3',
-    '1,5E-3': '1,5 fois 10 puissance moins 3',
+    '1,5E-3': '1,5 fois 10 exposant moins 3',
+    '3E2²':
+        'ouvrez la parenthèse, 3 fois 10 exposant 2, '
+        'fermez la parenthèse, au carré',
     '2 +': '2 plus',
   };
   cases.forEach((text, expected) {
     test('$text se dit « $expected »', () => expect(speak(text), expected));
+  });
+
+  test('un résultat négatif repris se dit entre parenthèses', () {
+    final negative = ValueToken(Decimal.fromInt(-5));
+    String speakTokens(List<Token> tokens) =>
+        speakExpression(parseExpression(tokens));
+    expect(speakTokens([negative, Operator.plus]), 'moins 5 plus');
+    expect(
+      speakTokens([negative, Postfix.square]),
+      'ouvrez la parenthèse, moins 5, fermez la parenthèse, au carré',
+    );
   });
 
   test('chaque élément seul a son nom', () {
@@ -69,7 +84,7 @@ void main() {
     String speakNumber(String source) =>
         speakResult(NumberText.of(Decimal.tryParse(source)!));
     expect(speakNumber('-1234.5'), 'moins 1234,5');
-    expect(speakNumber('1.5e20'), '1,5 fois 10 puissance 20');
-    expect(speakNumber('1e-7'), '1 fois 10 puissance moins 7');
+    expect(speakNumber('1.5e20'), '1,5 fois 10 exposant 20');
+    expect(speakNumber('1e-7'), '1 fois 10 exposant moins 7');
   });
 }

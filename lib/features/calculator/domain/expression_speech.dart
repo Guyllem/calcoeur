@@ -41,9 +41,9 @@ String speakToken(Token token) => switch (token) {
   Constant.pi => 'Pi',
   Constant.e => 'Constante e',
   Punctuation.comma => 'Virgule',
-  Punctuation.exponent => 'Fois 10 puissance',
-  Punctuation.open => 'Ouvrir la parenthèse',
-  Punctuation.close => 'Fermer la parenthèse',
+  Punctuation.exponent => 'Fois 10 exposant',
+  Punctuation.open => 'Parenthèse ouvrante',
+  Punctuation.close => 'Parenthèse fermante',
 };
 
 /// Dit un résultat, pour le lecteur d'écran.
@@ -51,8 +51,9 @@ String speakResult(NumberText number) => _speakNumber(number.plain);
 
 /// Dit une expression en toutes lettres, pour le lecteur d'écran.
 ///
-/// Les parenthèses sont dites là où la personne les a saisies : c'est ce qui
-/// distingue sin(30) + 1 de sin(30 + 1).
+/// Deux calculs différents ne se disent jamais pareil. Les parenthèses saisies
+/// distinguent sin(30) + 1 de sin(30 + 1), et « exposant » plutôt que
+/// « puissance » dit que 3×10² ne forme qu'un nombre.
 String speakExpression(Node node) =>
     _speak(node).trim().replaceAll(RegExp(r'\s*\n\s*'), ', ');
 
@@ -63,7 +64,7 @@ const _closing = '\nfermez la parenthèse\n';
 String _speakNumber(String plain) => plain
     .replaceFirst(RegExp('^-'), 'moins ')
     .replaceAll('E-', 'E moins ')
-    .replaceAll(RegExp('E ?'), ' fois 10 puissance ');
+    .replaceAll(RegExp('E ?'), ' fois 10 exposant ');
 
 String _speak(Node node) => switch (node) {
   MissingNode() => '',
@@ -78,15 +79,16 @@ String _speak(Node node) => switch (node) {
   NegationNode(:final operand) => 'moins ${_speak(operand)}',
   BinaryNode() => _speakBinary(node),
   PowerNode(:final base, :final exponent) =>
-    '${_speak(base)} puissance ${_speak(exponent)}',
+    '${_speakWhole(base)} puissance ${_speak(exponent)}',
   ExponentialNode(:final base, :final exponent) =>
     '$base puissance ${_speak(exponent)}',
-  PostfixNode(:final postfix, :final operand) => switch (postfix) {
-    Postfix.square => '${_speak(operand)} au carré',
-    Postfix.inverse => '${_speak(operand)} puissance moins 1',
-    Postfix.factorial => 'factorielle de ${_speak(operand)}',
-    Postfix.percent => '${_speak(operand)} pour cent',
-  },
+  PostfixNode(:final postfix, :final operand) =>
+    '${_speakWhole(operand)} ${switch (postfix) {
+      Postfix.square => 'au carré',
+      Postfix.inverse => 'inverse',
+      Postfix.factorial => 'factorielle',
+      Postfix.percent => 'pour cent',
+    }}',
   RootNode(:final index?, :final radicand) =>
     'racine d’indice ${_speak(index)} de ${_speak(radicand)}',
   RootNode(:final cubic, :final radicand) =>
@@ -97,6 +99,10 @@ String _speak(Node node) => switch (node) {
   GroupNode(:final content, :final opened, :final closed) =>
     '${opened ? _opening : ''}${_speak(content)}${closed ? _closing : ''}',
 };
+
+/// Dit un opérande que la suite prend en entier, entre parenthèses s'il le faut.
+String _speakWhole(Node node) =>
+    node.isCompound ? '$_opening${_speak(node)}$_closing' : _speak(node);
 
 String _speakBinary(BinaryNode node) {
   final left = _speak(node.left);

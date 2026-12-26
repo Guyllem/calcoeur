@@ -147,11 +147,9 @@ final class MathComposer {
     return level.digits | current.digits;
   }
 
-  /// Compose un nombre repris, entre parenthèses discrètes s'il est négatif et
-  /// que quelque chose le précède.
   Extent _value(ValueNode node, Level level) {
     final text = NumberText.of(node.value);
-    final isEnclosed = text.isNegative && node.start > 0;
+    final isEnclosed = _isEnclosed(node);
     final left = _pen.x;
     if (isEnclosed) _pen.ghost('(', level);
     final extent = result(text, level, _pen.colorAt(node.start));
@@ -196,20 +194,16 @@ final class MathComposer {
     _ => _whole(base, level),
   };
 
-  /// Compose un opérande, entre parenthèses discrètes si c'est un nombre dont la
-  /// suite ne semblerait prendre que la fin : « (−5)! », « (2×10³)² ».
-  Extent _whole(Node node, Level level) => switch (node) {
-    ValueNode(:final value)
-        when value.isNegative
-            ? node.start == 0
-            : NumberText.of(value).isScientific =>
-      _grouped(node, level),
-    NumberNode(:final source) when source.contains('e') => _grouped(
-      node,
-      level,
-    ),
-    _ => compose(node, level),
-  };
+  /// Compose un opérande que la suite prend en entier, entre parenthèses
+  /// discrètes s'il le faut : « (−5)! », « (2×10³)² ».
+  Extent _whole(Node node, Level level) => node.isCompound && !_isEnclosed(node)
+      ? _grouped(node, level)
+      : compose(node, level);
+
+  /// Vrai pour un nombre repris qui a toujours ses parenthèses : il est négatif
+  /// et quelque chose le précède.
+  bool _isEnclosed(Node node) =>
+      node is ValueNode && node.value.isNegative && node.start > 0;
 
   Extent _grouped(Node node, Level level) {
     _pen.ghost('(', level);
@@ -229,7 +223,7 @@ final class MathComposer {
     if (!isRaised) {
       final operand = node.postfix == Postfix.factorial
           ? _base(node.operand, level)
-          : compose(node.operand, level);
+          : _whole(node.operand, level);
       _pen.token(index, sign, level, Velvet.lilac);
       return operand | level.digits;
     }

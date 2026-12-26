@@ -101,7 +101,7 @@ void main() {
           layout('(-5) C 2').width,
         );
         expect(layout('2E5!').width, layout('(2E5)!').width);
-        expect(width([minusFive, Postfix.percent]), layout('-5%').width);
+        expect(width([minusFive, Postfix.percent]), layout('(-5)%').width);
         expect(width([minusFive, Operator.times, two]), layout('-5×2').width);
       },
     );

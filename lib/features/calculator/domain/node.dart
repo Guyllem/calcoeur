@@ -1,4 +1,5 @@
 import '../../../core/numbers/decimal.dart';
+import 'number_text.dart';
 import 'token.dart';
 
 /// L'arbre d'une expression. Il sert au calcul comme à la mise en page.
@@ -21,6 +22,15 @@ sealed class Node {
     PostfixNode(operand: final first) ||
     BinaryNode(left: final first) ||
     RootNode(index: final first?) => first.startsWithNumber,
+    _ => false,
+  };
+
+  /// Vrai pour un nombre dont la suite semblerait ne prendre que la fin : sans
+  /// parenthèses, « −5 » au carré se lirait −(5²), et « 2×10³ » 2×(10³)².
+  bool get isCompound => switch (this) {
+    ValueNode(:final value) =>
+      value.isNegative || NumberText.of(value).isScientific,
+    NumberNode(:final source) => source.contains('e'),
     _ => false,
   };
 }
