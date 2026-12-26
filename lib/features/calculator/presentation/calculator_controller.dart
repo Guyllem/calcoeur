@@ -54,6 +54,10 @@ class CalculatorController extends ChangeNotifier {
 
   Entry _entry = const Entry.empty();
   final _undos = <_Snapshot>[];
+
+  /// Vrai dès le premier appui.
+  bool _isTouched = false;
+
   Node _expression = const MissingNode(0);
   Outcome? _outcome;
   Failure? _failure;
@@ -99,7 +103,9 @@ class CalculatorController extends ChangeNotifier {
 
   /// Reprend la saisie là où elle en était, si aucun appui ne l'a devancée.
   void resume(Entry entry) {
-    if (_entry.isEmpty) _show(entry);
+    if (_isTouched) return;
+    lastAnswer.value = entry.result ?? lastAnswer.value;
+    _show(entry);
   }
 
   void press(Token token) => _edit(_entry.insert(token));
@@ -211,6 +217,7 @@ class CalculatorController extends ChangeNotifier {
 
   /// Retient l'état d'avant un appui.
   void _mark() {
+    _isTouched = true;
     if (_undos.length == _fingers) _undos.removeAt(0);
     _undos.add((
       entry: _entry,

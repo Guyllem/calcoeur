@@ -834,6 +834,21 @@ void main() {
       expect(find.text('Bien trouvé'), findsNothing);
     });
 
+    testWidgets('apparaît même si ses contenus arrivent après le résultat', (
+      tester,
+    ) async {
+      final app = AppRobot(tester, reading: const Duration(seconds: 3));
+      await app.open(messages: secret);
+      await app.type('701*2=');
+      await app.settle();
+      expect(find.text('Bien trouvé'), findsNothing);
+
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(find.text('Bien trouvé'), findsOneWidget);
+    });
+
     testWidgets('s’ouvre en grand au doigt', (tester) async {
       final app = AppRobot(tester);
       await app.open(messages: secret);

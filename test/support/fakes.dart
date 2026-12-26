@@ -10,12 +10,19 @@ const root = 'assets/personalization';
 
 /// Bundle en mémoire qui publie son manifeste et compte les lectures.
 class FakeAssetBundle extends CachingAssetBundle {
-  FakeAssetBundle(this.files, {this.withManifest = true});
+  FakeAssetBundle(
+    this.files, {
+    this.withManifest = true,
+    this.delay = Duration.zero,
+  });
 
   /// Contenu de chaque fichier, texte ou octets.
   final Map<String, Object> files;
 
   final bool withManifest;
+
+  /// Le temps que prend chaque lecture.
+  final Duration delay;
 
   /// Clés lues, manifeste compris.
   final List<String> reads = [];
@@ -23,6 +30,7 @@ class FakeAssetBundle extends CachingAssetBundle {
   @override
   Future<ByteData> load(String key) async {
     reads.add(key);
+    if (delay > Duration.zero) await Future<void>.delayed(delay);
     if (key == 'AssetManifest.bin' && withManifest) {
       return const StandardMessageCodec().encodeMessage({
         for (final path in files.keys)
@@ -42,13 +50,19 @@ class FakeAssetBundle extends CachingAssetBundle {
 /// Préférences gardées en mémoire, comme sur le téléphone entre deux
 /// lancements. Elles échouent sur demande.
 class FakePreferences extends Fake implements SharedPreferencesAsync {
-  FakePreferences({this.broken = false});
+  FakePreferences({this.broken = false, this.delay = Duration.zero});
 
   final bool broken;
+
+  /// Le temps que prend la lecture d'un texte.
+  final Duration delay;
   final Map<String, Object> values = {};
 
   @override
-  Future<String?> getString(String key) async => _read(key) as String?;
+  Future<String?> getString(String key) async {
+    if (delay > Duration.zero) await Future<void>.delayed(delay);
+    return _read(key) as String?;
+  }
 
   @override
   Future<List<String>?> getStringList(String key) async =>

@@ -14,7 +14,7 @@ import 'fakes.dart';
 
 /// Ouvre l'app et s'en sert comme une personne : au doigt, touche par touche.
 class AppRobot {
-  AppRobot(this.tester);
+  AppRobot(this.tester, {this.reading = Duration.zero});
 
   static const _keys = {
     '+': 'Plus',
@@ -30,7 +30,11 @@ class AppRobot {
   };
 
   final WidgetTester tester;
-  final preferences = FakePreferences();
+
+  /// Le temps que met le téléphone à lire chaque chose.
+  final Duration reading;
+
+  late final preferences = FakePreferences(delay: reading);
 
   /// Le presse-papiers du téléphone.
   String? clipboard;
@@ -87,7 +91,7 @@ class AppRobot {
       '$root/game.json': jsonEncode(game),
       for (final MapEntry(key: name, value: bytes) in media.entries)
         '$root/$name': bytes,
-    });
+    }, delay: reading);
     await tester.pumpWidget(
       DefaultAssetBundle(
         bundle: bundle,

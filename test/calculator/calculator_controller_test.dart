@@ -433,15 +433,30 @@ void main() {
     expect(history.first.result, Decimal.fromInt(10));
   });
 
-  test('un appui plus rapide que le lancement garde sa saisie', () {
-    final resumed = const Entry.empty().insertAll(readText('2+3')!);
-    controller.resume(resumed);
-    expect(entry(), '2 + 3');
-    controller
-      ..clear()
-      ..press(const DigitToken(7))
-      ..resume(resumed);
-    expect(entry(), '7');
+  group('la saisie gardée par Android', () {
+    final kept = const Entry.empty().insertAll(readText('2+3')!);
+
+    test('revient si aucun appui ne l’a devancée', () {
+      controller.resume(kept);
+      expect(entry(), '2 + 3');
+    });
+
+    test('s’efface devant un appui plus rapide, même « AC »', () {
+      controller
+        ..clear()
+        ..resume(kept);
+      expect(controller.entry.isEmpty, isTrue);
+
+      controller
+        ..press(const DigitToken(7))
+        ..resume(kept);
+      expect(entry(), '7');
+    });
+
+    test('rend « Ans » avec son résultat', () {
+      controller.resume(kept.answer(Decimal.fromInt(5)));
+      expect(controller.lastAnswer.value, Decimal.fromInt(5));
+    });
   });
 
   test('effacer en continu s’arrête au début et devant un résultat', () {

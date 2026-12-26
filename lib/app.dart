@@ -65,9 +65,14 @@ class _HomeState extends State<_Home> {
     super.initState();
     unawaited(_restore());
     // Les contenus personnels attendent que la calculatrice soit à l'écran.
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => unawaited(_surprises.warmUp()),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_warmUp()));
+  }
+
+  /// Lit les contenus personnels, puis regarde si le résultat déjà affiché cache
+  /// un message.
+  Future<void> _warmUp() async {
+    await _surprises.warmUp();
+    if (mounted) setState(() {});
   }
 
   /// Retrouve ce que la calculatrice a retenu, puis la saisie si Android avait

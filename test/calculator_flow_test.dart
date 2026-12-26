@@ -722,6 +722,18 @@ void main() {
     expect(app.display.$1, 'Rien de saisi');
   });
 
+  testWidgets('une touche plus rapide que le lancement survit aussi', (
+    tester,
+  ) async {
+    final app = AppRobot(tester, reading: const Duration(seconds: 1));
+    await app.open(settle: false);
+    await app.type('7');
+    await tester.pump(const Duration(seconds: 2));
+    await tester.restartAndRestore();
+    await tester.pump(const Duration(seconds: 2));
+    expect(app.display.$1, '7');
+  });
+
   testWidgets('un résultat revient tel quel si Android a fermé l’app', (
     tester,
   ) async {
