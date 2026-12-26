@@ -1,11 +1,12 @@
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+
+import '../../../../core/app_window.dart';
 
 /// Garde pour l'app les glissements qui partent des bords de [child].
 ///
 /// Android y verrait un geste retour : tirer le curseur depuis la fin de la
-/// ligne ferait quitter la calculatrice. `MainActivity` réserve cette bande tant
-/// que rien ne s'ouvre par-dessus.
+/// ligne ferait quitter la calculatrice. La bande est réservée tant que rien ne
+/// s'ouvre par-dessus.
 class EdgeDragArea extends StatefulWidget {
   const EdgeDragArea({super.key, required this.child});
 
@@ -16,8 +17,6 @@ class EdgeDragArea extends StatefulWidget {
 }
 
 class _EdgeDragAreaState extends State<EdgeDragArea> {
-  static const _channel = MethodChannel('calcoeur/edge');
-
   /// Le haut et le bas de la bande réservée, en pixels.
   (int, int) _band = (0, 0);
 
@@ -31,7 +30,7 @@ class _EdgeDragAreaState extends State<EdgeDragArea> {
         : ((area.top * ratio).round(), (area.bottom * ratio).round());
     if (band == _band) return;
     _band = band;
-    _channel.invokeMethod<void>('reserve', [band.$1, band.$2]).ignore();
+    AppWindow.reserveEdges(band.$1, band.$2);
   }
 
   @override

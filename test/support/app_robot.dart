@@ -35,7 +35,14 @@ class AppRobot {
   /// Le presse-papiers du téléphone.
   String? clipboard;
 
-  /// Lance l'app sur un écran de [size], avec les contenus donnés.
+  /// Vrai si l'app empêche l'écran de s'éteindre.
+  bool isKeptAwake = false;
+
+  /// Le haut et le bas de la bande où le geste retour est suspendu, en pixels.
+  List<Object?> reservedEdges = const [0, 0];
+
+  /// Lance l'app sur un écran de [size], avec les contenus donnés. Android n'a
+  /// rien gardé du lancement précédent.
   Future<void> open({
     List<Object?> messages = const [],
     Object? game = const {'enabled': false},
@@ -54,13 +61,24 @@ class AppRobot {
       ..accessibilityFeaturesTestValue = FakeAccessibilityFeatures(
         disableAnimations: isStill,
       );
-    _setPlatform((call) async {
+    _handle(SystemChannels.platform, (call) {
       if (call.method == 'Clipboard.setData') {
         clipboard = (call.arguments as Map)['text'] as String;
       }
       return call.method == 'Clipboard.getData' ? {'text': clipboard} : null;
     });
-    addTearDown(() => _setPlatform(null));
+    _handle(const MethodChannel('calcoeur/window'), (call) {
+      switch (call.method) {
+        case 'keepAwake':
+          isKeptAwake = call.arguments as bool;
+        case 'reserveEdges':
+          reservedEdges = call.arguments as List<Object?>;
+        default:
+          fail('« ${call.method} » est inconnu de MainActivity');
+      }
+      return null;
+    });
+    tester.binding.restorationManager.restoreFrom(TestRestorationData.empty);
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
 
@@ -88,11 +106,30 @@ class AppRobot {
     await tester.pumpAndSettle();
   }
 
-  void _setPlatform(Future<Object?> Function(MethodCall call)? handler) =>
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        handler,
-      );
+  /// Répond à la place d'Android, le temps du test.
+  void _handle(MethodChannel channel, Object? Function(MethodCall call) reply) {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async => reply(call));
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  }
+
+  /// Quitte l'app pour une autre, ou éteint l'écran.
+  Future<void> leave() => _become(const [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+  ]);
+
+  Future<void> comeBack() => _become(const [
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]);
+
+  Future<void> _become(List<AppLifecycleState> states) async {
+    states.forEach(tester.binding.handleAppLifecycleStateChanged);
+    await tester.pump();
+  }
 
   /// Laisse finir les animations, et passer le temps d'un double appui.
   Future<void> settle() async {

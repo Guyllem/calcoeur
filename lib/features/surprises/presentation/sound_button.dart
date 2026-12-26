@@ -5,6 +5,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../../core/app_window.dart';
 import '../../../core/theme/velvet.dart';
 import '../../../core/widgets/stroke_icon.dart';
 
@@ -62,6 +63,7 @@ class _SoundButtonState extends State<SoundButton> {
 
   @override
   void dispose() {
+    if (_isPlaying) AppWindow.keepAwake(isAwake: false);
     _route?.removeStatusListener(_stopWhenClosing);
     for (final subscription in _subscriptions) {
       unawaited(subscription.cancel());
@@ -81,9 +83,16 @@ class _SoundButtonState extends State<SoundButton> {
     _progress.value = position.inMilliseconds / _duration.inMilliseconds;
   }
 
+  /// Garde l'écran allumé tant que le son se joue : sa mise en veille mettrait
+  /// l'app en arrière-plan et le couperait.
+  void _setPlaying(bool isPlaying) {
+    setState(() => _isPlaying = isPlaying);
+    AppWindow.keepAwake(isAwake: isPlaying);
+  }
+
   void _rewind() {
     _progress.value = 0;
-    setState(() => _isPlaying = false);
+    _setPlaying(false);
   }
 
   void _toggle() {
@@ -93,7 +102,7 @@ class _SoundButtonState extends State<SoundButton> {
 
   void _pause() {
     if (!_isPlaying) return;
-    setState(() => _isPlaying = false);
+    _setPlaying(false);
     _player.pause().ignore();
   }
 
@@ -108,11 +117,13 @@ class _SoundButtonState extends State<SoundButton> {
   }
 
   Future<void> _play() async {
-    setState(() => _isPlaying = true);
+    _setPlaying(true);
     try {
       _player.source == null ? await _load() : await _player.resume();
     } catch (_) {
-      if (mounted) setState(() => _isBroken = true);
+      if (!mounted) return;
+      _isBroken = true;
+      _setPlaying(false);
     }
   }
 

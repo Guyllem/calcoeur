@@ -22,6 +22,9 @@ class FakeAudio extends AudioplayersPlatformInterface {
   /// Android, une simple pause ne la leur rend pas.
   bool hasFocus = false;
 
+  /// La priorité demandée sur les sons des autres apps.
+  AndroidAudioFocus? focus;
+
   /// Vrai si aucun son ne peut être lu.
   bool isBroken = false;
 
@@ -58,6 +61,10 @@ class FakeAudio extends AudioplayersPlatformInterface {
         const AudioEvent(eventType: AudioEventType.prepared, isPrepared: true),
       );
   }
+
+  @override
+  Future<void> setAudioContext(String playerId, AudioContext context) async =>
+      focus = context.android.audioFocus;
 
   @override
   Future<void> resume(String playerId) async =>

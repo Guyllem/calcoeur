@@ -1,5 +1,10 @@
 import 'dart:typed_data';
 
+import 'package:audioplayers/audioplayers.dart';
+import 'package:calcoeur/app.dart';
+import 'package:calcoeur/features/calculator/data/calculator_storage.dart';
+import 'package:calcoeur/features/calculator/presentation/widgets/keypad.dart';
+import 'package:calcoeur/features/surprises/data/surprise_repository.dart';
 import 'package:calcoeur/features/surprises/presentation/heart_iris.dart';
 import 'package:calcoeur/features/surprises/presentation/picture_view.dart';
 import 'package:calcoeur/features/surprises/presentation/secret_note.dart';
@@ -9,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/app_robot.dart';
 import 'support/fake_audio.dart';
+import 'support/fakes.dart';
 
 /// Les parcours des surprises, de la touche cœur à la fermeture.
 void main() {
@@ -35,6 +41,28 @@ void main() {
       }
       expect(drawn, texts.toSet(), reason: 'tour $round');
     }
+  });
+
+  testWidgets('la calculatrice s’affiche avant de lire les contenus', (
+    tester,
+  ) async {
+    final bundle = FakeAssetBundle({'$root/messages.json': '[]'});
+    List<String>? readBefore;
+    tester.binding.addPostFrameCallback((_) => readBefore = [...bundle.reads]);
+    await tester.pumpWidget(
+      CalcoeurApp(
+        storage: CalculatorStorage(FakePreferences()),
+        surprises: SurpriseRepository(
+          bundle: bundle,
+          preferences: FakePreferences(),
+        ),
+      ),
+    );
+    expect(find.byType(Keypad), findsOneWidget);
+    expect(readBefore, isEmpty);
+    await tester.pump(const Duration(seconds: 1));
+    expect(bundle.reads, isNotEmpty);
+    await tester.pumpAndSettle();
   });
 
   group('message', () {
@@ -95,20 +123,27 @@ void main() {
     testWidgets('un double appui sur le cœur ne la referme pas aussitôt', (
       tester,
     ) async {
-      for (final delay in [80, 300, 590]) {
-        final app = AppRobot(tester);
-        await app.open(
-          messages: [
-            {'text': 'Coucou'},
-          ],
-        );
-        final heart = tester.getCenter(app.key('Une surprise'));
-        await tester.tapAt(heart);
-        await tester.pump();
-        await tester.pump(Duration(milliseconds: delay));
-        await tester.tapAt(heart);
-        await tester.pumpAndSettle();
-        expect(find.text('Coucou'), findsOneWidget, reason: '$delay ms');
+      for (final isStill in [false, true]) {
+        for (final delay in [80, 300, 590]) {
+          final app = AppRobot(tester);
+          await app.open(
+            messages: [
+              {'text': 'Coucou'},
+            ],
+            isStill: isStill,
+          );
+          final heart = tester.getCenter(app.key('Une surprise'));
+          await tester.tapAt(heart);
+          await tester.pump();
+          await tester.pump(Duration(milliseconds: delay));
+          await tester.tapAt(heart);
+          await tester.pumpAndSettle();
+          expect(
+            find.text('Coucou'),
+            findsOneWidget,
+            reason: '$delay ms, sans animation $isStill',
+          );
+        }
       }
     });
 
@@ -323,14 +358,19 @@ void main() {
       {'text': 'Écoute', 'audio': 'air.mp3'},
     ];
 
-    Future<(AppRobot, FakeAudio)> openSound(WidgetTester tester) async {
+    Future<(AppRobot, FakeAudio)> openSound(
+      WidgetTester tester, {
+      bool isStill = false,
+    }) async {
       final audio = FakeAudio();
       final app = AppRobot(tester);
       await app.open(
         messages: withSound,
         media: {'audio/air.mp3': Uint8List(8)},
+        isStill: isStill,
       );
       await openSurprise(app);
+      await tester.pump(const Duration(milliseconds: 600));
       return (app, audio);
     }
 
@@ -345,6 +385,11 @@ void main() {
       final (_, audio) = await openSound(tester);
       await tapSound(tester, 'Écouter');
       expect(audio.isPlaying, isTrue);
+      expect(
+        audio.focus,
+        AndroidAudioFocus.gainTransient,
+        reason: 'la musique d’une autre app reprendra ensuite',
+      );
       await tapSound(tester, 'Mettre en pause');
       expect(audio.isPlaying, isFalse);
       await tapSound(tester, 'Écouter');
@@ -376,6 +421,9 @@ void main() {
       final (_, audio) = await openSound(tester);
       await tapSound(tester, 'Écouter');
       await tester.tap(find.byTooltip('Refermer'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(audio.isPlaying, isFalse, reason: 'dès le début de la fermeture');
       await tester.pumpAndSettle();
       expect(audio.isPlaying, isFalse);
     });
@@ -383,54 +431,60 @@ void main() {
     testWidgets('s’arrête en arrière-plan et reprend à la demande', (
       tester,
     ) async {
-      Future<void> goAway() async {
-        for (final state in [
-          AppLifecycleState.inactive,
-          AppLifecycleState.hidden,
-          AppLifecycleState.paused,
-        ]) {
-          tester.binding.handleAppLifecycleStateChanged(state);
-        }
-        await tester.pump();
-      }
-
-      Future<void> comeBack() async {
-        for (final state in [
-          AppLifecycleState.hidden,
-          AppLifecycleState.inactive,
-          AppLifecycleState.resumed,
-        ]) {
-          tester.binding.handleAppLifecycleStateChanged(state);
-        }
-        await tester.pumpAndSettle();
-      }
-
-      final (_, audio) = await openSound(tester);
-      await goAway();
-      await comeBack();
+      final (app, audio) = await openSound(tester);
+      await app.leave();
+      await app.comeBack();
       await tapSound(tester, 'Écouter');
       expect(audio.isPlaying, isTrue, reason: 'première écoute au retour');
 
-      await goAway();
+      await app.leave();
       expect(audio.isPlaying, isFalse);
       expect(audio.hasFocus, isFalse, reason: 'les autres apps reprennent');
-      await comeBack();
+      await app.comeBack();
       expect(audio.isPlaying, isFalse, reason: 'rien ne repart tout seul');
       await tapSound(tester, 'Écouter');
       expect(audio.isPlaying, isTrue);
       await tapSound(tester, 'Mettre en pause');
 
-      await goAway();
+      await app.leave();
       expect(audio.hasFocus, isFalse, reason: 'même déjà en pause');
-      await comeBack();
+      await app.comeBack();
+    });
+
+    testWidgets('garde l’écran allumé tant qu’il se joue', (tester) async {
+      for (final isStill in [false, true]) {
+        final (app, audio) = await openSound(tester, isStill: isStill);
+        expect(app.isKeptAwake, isFalse);
+        await tapSound(tester, 'Écouter');
+        expect(app.isKeptAwake, isTrue);
+        await tapSound(tester, 'Mettre en pause');
+        expect(app.isKeptAwake, isFalse, reason: 'en pause');
+
+        await tapSound(tester, 'Écouter');
+        audio.complete();
+        await tester.pumpAndSettle();
+        expect(app.isKeptAwake, isFalse, reason: 'à la fin');
+
+        await tapSound(tester, 'Écouter');
+        expect(app.isKeptAwake, isTrue);
+        await app.leave();
+        expect(app.isKeptAwake, isFalse, reason: 'en arrière-plan');
+        await app.comeBack();
+
+        await tapSound(tester, 'Écouter');
+        await tester.tap(find.byTooltip('Refermer'));
+        await tester.pumpAndSettle();
+        expect(app.isKeptAwake, isFalse, reason: 'message refermé');
+      }
     });
 
     testWidgets('illisible, il le dit et le message reste', (tester) async {
-      final (_, audio) = await openSound(tester);
+      final (app, audio) = await openSound(tester);
       audio.isBroken = true;
       await tapSound(tester, 'Écouter');
       expect(find.text('Le son n’a pas voulu se lancer.'), findsOneWidget);
       expect(find.text('Écoute'), findsOneWidget);
+      expect(app.isKeptAwake, isFalse);
     });
   });
 
@@ -454,6 +508,7 @@ void main() {
     });
 
     testWidgets('est décodée à la taille affichée', (tester) async {
+      imageCache.clear();
       final app = AppRobot(tester);
       await app.open(
         media: {'images/photo.png': await app.picture(3000, 2000)},
@@ -462,6 +517,10 @@ void main() {
       await app.waitForPictures();
       final image = tester.widget<RawImage>(find.byType(RawImage)).image!;
       expect(image.width, lessThanOrEqualTo(411));
+
+      await tester.tap(find.byTooltip('Refermer'));
+      await tester.pumpAndSettle();
+      expect(imageCache.currentSize, 0, reason: 'la mémoire est rendue');
     });
 
     testWidgets('illisible, elle laisse sa place à une autre surprise', (
@@ -597,6 +656,25 @@ void main() {
       }
     });
 
+    testWidgets('la fin attend le retour de qui a quitté l’app', (
+      tester,
+    ) async {
+      final app = AppRobot(tester);
+      await app.open(game: game);
+      await openSurprise(app);
+      await tester.tap(find.text('Oui'));
+      await tester.pump(const Duration(seconds: 2));
+
+      await app.leave();
+      await tester.pump(const Duration(minutes: 1));
+      await app.comeBack();
+      await tester.pump(const Duration(milliseconds: 2500));
+      expect(find.text('En route !'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
+      expect(find.byType(HeartIris), findsNothing);
+    });
+
     testWidgets('un double appui ne répond qu’à une question', (tester) async {
       for (final isStill in [false, true]) {
         final app = AppRobot(tester);
@@ -651,6 +729,23 @@ void main() {
       await tester.pumpAndSettle();
       await tester.pump(const Duration(seconds: 6));
       expect(find.text('Historique'), findsOneWidget);
+    });
+
+    testWidgets('fermé juste avant la fin, il laisse ouverte la suivante', (
+      tester,
+    ) async {
+      final app = AppRobot(tester);
+      await app.open(game: game);
+      await openSurprise(app);
+      await tester.tap(find.text('Oui'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 4570));
+      await tester.tapAt(const Offset(200, 860));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 380));
+      await app.press('Une surprise');
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.text('On y va ?'), findsOneWidget);
     });
   });
 

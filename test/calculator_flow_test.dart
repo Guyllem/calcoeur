@@ -2,16 +2,19 @@ import 'package:calcoeur/features/calculator/presentation/math/math_line.dart';
 import 'package:calcoeur/features/calculator/presentation/widgets/calculator_display.dart';
 import 'package:calcoeur/features/calculator/presentation/widgets/keypad.dart';
 import 'package:calcoeur/features/calculator/presentation/widgets/scientific_panel.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/app_robot.dart';
 
-/// La place de chaque ligne peinte dans l'affichage.
-List<LinePlacement> _placements(WidgetTester tester) => [
+/// Les lignes peintes dans l'affichage : l'expression, puis le nombre.
+List<MathLinePainter> _lines(WidgetTester tester) => [
   for (final line in tester.widgetList<CustomPaint>(find.byType(CustomPaint)))
-    if (line.painter case final MathLinePainter painter) painter.placement,
+    if (line.painter case final MathLinePainter painter) painter,
+];
+
+List<LinePlacement> _placements(WidgetTester tester) => [
+  for (final line in _lines(tester)) line.placement,
 ];
 
 /// Les parcours de la calculatrice, au doigt et à l'écran.
@@ -110,6 +113,23 @@ void main() {
     expect(app.display.$1, 'Rien de saisi');
   });
 
+  testWidgets('un appui long s’arrête au résultat d’où part le calcul', (
+    tester,
+  ) async {
+    final app = AppRobot(tester);
+    await app.open();
+    await app.type('2+3=*7');
+    final gesture = await tester.startGesture(
+      tester.getCenter(app.key('Effacer')),
+    );
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(app.display, ('2 plus 3', 'égale 5'));
+  });
+
   testWidgets('un appui entre deux touches n’est pas perdu', (tester) async {
     final app = AppRobot(tester);
     await app.open();
@@ -181,6 +201,35 @@ void main() {
     expect(app.display.$1, '12');
   });
 
+  testWidgets('un geste du système défait aussi « = » et les bascules', (
+    tester,
+  ) async {
+    final app = AppRobot(tester);
+    await app.open();
+    Future<void> interrupt(String label) async {
+      final gesture = await tester.startGesture(
+        tester.getCenter(app.key(label)),
+      );
+      await tester.pump();
+      await gesture.cancel();
+      await tester.pumpAndSettle();
+    }
+
+    await app.type('2+3');
+    await interrupt('Égal');
+    expect(app.display, ('2 plus 3', 'aperçu : 5'));
+    await interrupt('Fonctions scientifiques');
+    expect(find.byType(ScientificPanel), findsNothing);
+
+    await app.togglePanel();
+    await interrupt('Au carré');
+    expect(app.display.$1, '2 plus 3');
+    for (final toggle in ['Fonctions inverses', 'Fonctions hyperboliques']) {
+      await interrupt(toggle);
+      expect(app.key('Sinus'), findsOneWidget, reason: toggle);
+    }
+  });
+
   testWidgets('une capture à trois doigts n’écrit rien', (tester) async {
     final app = AppRobot(tester);
     await app.open();
@@ -242,16 +291,6 @@ void main() {
   testWidgets('près du bord, le curseur l’emporte sur le geste retour', (
     tester,
   ) async {
-    (int, int)? band;
-    const channel = MethodChannel('calcoeur/edge');
-    final messenger = tester.binding.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(channel, (call) async {
-      final [top, bottom] = call.arguments as List<Object?>;
-      band = (top! as int, bottom! as int);
-      return null;
-    });
-    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-
     final app = AppRobot(tester);
     await app.open();
     tester.view.devicePixelRatio = 2;
@@ -259,16 +298,18 @@ void main() {
     await tester.pumpAndSettle();
     await app.togglePanel();
     final caret = tester.getRect(find.byType(BlinkingCaret));
-    expect(band!.$1, lessThan(caret.top * 2));
-    expect(band!.$2, greaterThan(caret.bottom * 2));
-    expect(band!.$2, lessThan(tester.getRect(app.key('7')).top * 2));
+    final reserved = app.reservedEdges;
+    final [top, bottom] = reserved;
+    expect(top, lessThan(caret.top * 2));
+    expect(bottom, greaterThan(caret.bottom * 2));
+    expect(bottom, lessThan(tester.getRect(app.key('7')).top * 2));
 
     await app.press('Historique');
     await tester.pumpAndSettle();
-    expect(band, (0, 0));
+    expect(app.reservedEdges, [0, 0]);
     await tester.tapAt(const Offset(200, 60));
     await tester.pumpAndSettle();
-    expect(band, isNot((0, 0)));
+    expect(app.reservedEdges, reserved);
   });
 
   testWidgets('en fin de ligne, le curseur ne touche pas le dernier chiffre', (
@@ -290,8 +331,19 @@ void main() {
     await app.open();
     await app.type('1234,5*2=');
     await tester.pumpAndSettle();
-    await tester.longPress(find.byType(CalculatorDisplay));
+    final display = tester.getRect(find.byType(CalculatorDisplay));
+    final result = _lines(tester).last;
+    final top =
+        display.top +
+        result.placement.baseline -
+        result.layout.ascent * result.placement.scale;
+    await tester.longPressAt(Offset(display.center.dx, display.bottom - 20));
     await tester.pumpAndSettle();
+    expect(
+      tester.getRect(find.text('Copier')).bottom,
+      lessThan(top),
+      reason: 'au-dessus du résultat copié',
+    );
     await tester.tap(find.text('Copier'));
     await tester.pump();
     expect(app.clipboard, '2469');
@@ -328,6 +380,20 @@ void main() {
     await tester.pump();
     expect(app.display.$2, 'Rien à coller');
     await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('toucher le résultat ne rouvre pas le calcul', (tester) async {
+    final app = AppRobot(tester);
+    await app.open();
+    await app.type('12+3=');
+    await tester.pumpAndSettle();
+    final display = tester.getRect(find.byType(CalculatorDisplay));
+    final result = _lines(tester).last.placement;
+    await tester.tapAt(
+      Offset(display.right - 30, display.top + result.baseline - 10),
+    );
+    await tester.pumpAndSettle();
+    expect(app.display, ('12 plus 3', 'égale 15'));
   });
 
   testWidgets('refermer le menu ne rouvre pas le calcul', (tester) async {
@@ -374,10 +440,7 @@ void main() {
   testWidgets('un message bref prend la place du résultat en direct', (
     tester,
   ) async {
-    int lines() => tester
-        .widgetList<CustomPaint>(find.byType(CustomPaint))
-        .where((paint) => paint.painter is MathLinePainter)
-        .length;
+    int lines() => _lines(tester).length;
 
     final app = AppRobot(tester);
     await app.open();
@@ -612,17 +675,8 @@ void main() {
     while (isVisible()) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    for (final state in [
-      AppLifecycleState.inactive,
-      AppLifecycleState.hidden,
-      AppLifecycleState.paused,
-      AppLifecycleState.hidden,
-      AppLifecycleState.inactive,
-      AppLifecycleState.resumed,
-    ]) {
-      tester.binding.handleAppLifecycleStateChanged(state);
-    }
-    await tester.pump();
+    await app.leave();
+    await app.comeBack();
     expect(isVisible(), isTrue);
   });
 

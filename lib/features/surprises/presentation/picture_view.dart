@@ -22,7 +22,6 @@ class _PictureViewState extends State<PictureView> {
   static const _padding = EdgeInsets.fromLTRB(18, 60, 18, 32);
 
   ImageProvider? _provider;
-  bool _isBroken = false;
 
   /// Rend la mémoire de l'image : elle ne reviendra pas de sitôt.
   @override
@@ -31,14 +30,10 @@ class _PictureViewState extends State<PictureView> {
     super.dispose();
   }
 
-  /// Signale l'échec une seule fois, même si l'image se redessine.
-  void _reportBroken() {
-    if (_isBroken) return;
-    _isBroken = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.onBroken();
-    });
-  }
+  /// Signale l'échec une fois la page dessinée : elle peut alors changer.
+  void _reportBroken() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) widget.onBroken();
+  });
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -46,7 +41,10 @@ class _PictureViewState extends State<PictureView> {
       final area = _padding.deflateSize(constraints.biggest);
       final pixels = area * MediaQuery.devicePixelRatioOf(context);
       final provider = _provider ??= ResizeImage(
-        AssetImage(widget.picture.asset),
+        AssetImage(
+          widget.picture.asset,
+          bundle: DefaultAssetBundle.of(context),
+        ),
         width: pixels.width.round(),
         height: pixels.height.round(),
         policy: ResizeImagePolicy.fit,

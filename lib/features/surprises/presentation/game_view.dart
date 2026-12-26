@@ -154,7 +154,8 @@ class _AnswerKey extends StatelessWidget {
   );
 }
 
-/// Un cœur qui se vide en [delay], puis appelle [onDone].
+/// Un cœur qui se vide en [delay], puis appelle [onDone]. Il attend si l'app
+/// passe en arrière-plan.
 class _Countdown extends StatefulWidget {
   const _Countdown(this.delay, {required this.onDone});
 
@@ -177,14 +178,20 @@ class _CountdownState extends State<_Countdown>
     animationBehavior: AnimationBehavior.preserve,
   );
 
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
-    unawaited(_remaining.reverse().then((_) => widget.onDone()));
+    _lifecycle = AppLifecycleListener(onHide: _remaining.stop, onShow: _run);
+    _run();
   }
+
+  void _run() => unawaited(_remaining.reverse().then((_) => widget.onDone()));
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _remaining.dispose();
     super.dispose();
   }

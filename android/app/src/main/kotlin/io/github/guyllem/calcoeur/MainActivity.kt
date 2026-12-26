@@ -23,12 +23,14 @@ class MainActivity : FlutterActivity() {
         window.statusBarColor = Color.TRANSPARENT
     }
 
-    /** Écoute `EdgeDragArea`, qui réserve une bande de l'écran à l'app. */
+    /** Répond à `AppWindow`. */
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "calcoeur/edge").setMethodCallHandler { call, result ->
-            val (top, bottom) = call.arguments<List<Int>>()!!
-            reserveEdges(top, bottom)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "calcoeur/window").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "reserveEdges" -> call.arguments<List<Int>>()!!.let { (top, bottom) -> reserveEdges(top, bottom) }
+                "keepAwake" -> window.decorView.keepScreenOn = call.arguments()!!
+            }
             result.success(null)
         }
     }
