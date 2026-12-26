@@ -191,6 +191,48 @@ void main() {
       expect(controller.preview, Decimal.one);
     });
 
+    test('effacer une ligne reprise rend le calcul inachevé et son unité', () {
+      controller.toggleAngleUnit();
+      solve('cos(π)');
+      controller
+        ..clear()
+        ..toggleAngleUnit();
+      type('sin(30)');
+      controller.reuse(controller.history.value.single);
+      expect(controller.angleUnit.value, AngleUnit.radians);
+
+      controller.erase();
+      expect(entry(), 'sin(30)');
+      expect(controller.angleUnit.value, AngleUnit.degrees);
+      expect(controller.preview, Decimal.tryParse('0.5'));
+
+      controller.cancelPress();
+      expect(entry(), 'cos(π)');
+      expect(controller.angleUnit.value, AngleUnit.radians);
+
+      controller
+        ..erase()
+        ..toggleAngleUnit()
+        ..press(Postfix.square)
+        ..erase();
+      expect(entry(), 'sin(30)');
+      expect(
+        controller.angleUnit.value,
+        AngleUnit.radians,
+        reason: 'une unité choisie depuis à la main l’emporte',
+      );
+    });
+
+    test('un calcul sans angle laisse l’unité en place', () {
+      solve('2+3');
+      controller
+        ..clear()
+        ..toggleAngleUnit()
+        ..reuse(controller.history.value.single);
+      expect(entry(), '2 + 3');
+      expect(controller.angleUnit.value, AngleUnit.radians);
+    });
+
     test('une ligne complète un calcul qui attend un nombre', () {
       solve('2+3');
       type('4×');
@@ -320,6 +362,40 @@ void main() {
     expect(later.angleUnit.value, AngleUnit.radians);
   });
 
+  test(
+    'un appui repris pendant le lancement n’efface rien de retenu',
+    () async {
+      solve('2+3');
+      controller.addToMemory();
+      await pumpEventQueue();
+
+      final next = CalculatorController(CalculatorStorage(preferences));
+      final restoring = next.restore();
+      next.press(const DigitToken(7));
+      await restoring;
+      next.cancelPress();
+      expect(next.memory.value, Decimal.fromInt(5));
+      expect(next.history.value, hasLength(1));
+    },
+  );
+
+  test('un lancement ne dépasse pas la limite de l’historique', () async {
+    for (var i = 0; i < CalculatorController.historyLimit; i++) {
+      solve('$i+1');
+    }
+    await pumpEventQueue();
+
+    final next = CalculatorController(CalculatorStorage(preferences));
+    final restoring = next.restore();
+    next
+      ..paste('5+5')
+      ..evaluate();
+    await restoring;
+    final history = next.history.value;
+    expect(history, hasLength(CalculatorController.historyLimit));
+    expect(history.first.result, Decimal.fromInt(10));
+  });
+
   test('un appui plus rapide que le lancement garde sa saisie', () {
     final resumed = const Entry.empty().insertAll(readText('2+3')!);
     controller.resume(resumed);
@@ -329,6 +405,16 @@ void main() {
       ..press(const DigitToken(7))
       ..resume(resumed);
     expect(entry(), '7');
+  });
+
+  test('effacer en continu s’arrête au début et devant un résultat', () {
+    type('12+34');
+    controller.moveCaret(2);
+    expect(controller.canKeepErasing, isTrue);
+    controller.moveCaret(0);
+    expect(controller.canKeepErasing, isFalse);
+    controller.evaluate();
+    expect(controller.canKeepErasing, isFalse);
   });
 
   test('tout est retrouvé au lancement suivant', () async {

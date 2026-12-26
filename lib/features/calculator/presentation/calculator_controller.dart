@@ -18,6 +18,7 @@ import '../domain/token.dart';
 /// Tout ce qu'un appui peut changer, pour savoir le défaire.
 typedef _Snapshot = ({
   Entry entry,
+  AngleUnit angleUnit,
   Decimal? memory,
   Decimal? lastAnswer,
   List<Calculation> history,
@@ -46,6 +47,10 @@ class CalculatorController extends ChangeNotifier {
 
   /// L'historique que la personne vient d'effacer, jusqu'au calcul suivant.
   List<Calculation>? _erased;
+
+  /// Le calcul que la dernière reprise a remplacé et son unité d'angle, tant que
+  /// la personne n'en choisit pas une autre.
+  (Entry, AngleUnit)? _replaced;
 
   Entry _entry = const Entry.empty();
   final _undos = <_Snapshot>[];
@@ -99,20 +104,29 @@ class CalculatorController extends ChangeNotifier {
 
   void press(Token token) => _edit(_entry.insert(token));
 
-  void erase() => _edit(_entry.erase());
+  void erase() {
+    _mark();
+    final next = _entry.erase();
+    if (_replaced case (final entry, final unit) when identical(entry, next)) {
+      _setAngleUnit(unit);
+    }
+    _show(next);
+  }
 
   void clear() => _edit(const Entry.empty());
 
   void moveCaret(int position) => _edit(_entry.moveCaret(position));
 
   /// Vrai si un appui long peut continuer d'effacer sans rouvrir un résultat.
-  bool get canKeepErasing => !_entry.isEmpty && !_entry.isAnswered;
+  bool get canKeepErasing => _entry.caret > 0 && !_entry.isAnswered;
 
   /// Défait un appui que le système a repris pour un de ses gestes. S'il prend
   /// plusieurs doigts, il le demande pour chacun.
   void cancelPress() {
     if (_undos.isEmpty) return;
-    final (:entry, :memory, :lastAnswer, :history) = _undos.removeLast();
+    final (:entry, :angleUnit, :memory, :lastAnswer, :history) = _undos
+        .removeLast();
+    if (angleUnit != this.angleUnit.value) _setAngleUnit(angleUnit);
     if (memory != this.memory.value) _setMemory(memory);
     if (history != this.history.value) _setHistory(history);
     this.lastAnswer.value = lastAnswer;
@@ -149,6 +163,7 @@ class CalculatorController extends ChangeNotifier {
   void subtractFromMemory() => _accumulate((total, value) => total - value);
 
   void toggleAngleUnit() {
+    _replaced = null;
     _setAngleUnit(
       angleUnit.value == AngleUnit.degrees
           ? AngleUnit.radians
@@ -164,6 +179,7 @@ class CalculatorController extends ChangeNotifier {
     if (_entry.awaitsOperand && !_entry.isEmpty) {
       return press(ValueToken(calculation.result));
     }
+    _replaced = (_entry, angleUnit.value);
     if (calculation.usesAngles) _setAngleUnit(calculation.angleUnit);
     _edit(_entry.replaceWith(calculation.tokens));
   }
@@ -200,6 +216,7 @@ class CalculatorController extends ChangeNotifier {
     if (_undos.length == _fingers) _undos.removeAt(0);
     _undos.add((
       entry: _entry,
+      angleUnit: angleUnit.value,
       memory: memory.value,
       lastAnswer: lastAnswer.value,
       history: history.value,
