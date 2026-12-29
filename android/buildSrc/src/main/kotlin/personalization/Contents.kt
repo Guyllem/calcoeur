@@ -4,9 +4,10 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 
-private val PERSONAL_FILES = listOf("app.json", "icon.png", "messages.json", "game.json")
+private val PERSONAL_FILES = listOf("app.json", "calculator.json", "icon.png", "messages.json", "game.json")
 private val OTHER_NAMES = setOf(
-    "images", "gifs", "audio", "README.md", "app.example.json", "messages.example.json", "game.example.json",
+    "images", "gifs", "audio", "README.md",
+    "app.example.json", "calculator.example.json", "messages.example.json", "game.example.json",
 )
 private val IMAGES = listOf("jpg", "jpeg", "png", "webp", "gif", "bmp")
 private val GIFS = listOf("gif", "webp")
@@ -26,6 +27,7 @@ private const val HEAVY_ICON = 2_000_000L
 /** Vérifie tout ce que la personne a déposé dans [root], `assets/personalization`. */
 internal fun checkContents(root: File, report: Report) {
     readJson(root, "app", report, ::readIdentity)
+    readJson(root, "calculator", report, ::checkCalculator)
     val hasMessage = readJson(root, "messages", report) { json, place ->
         checkMessages(json, root.namesIn("audio"), place)
     }

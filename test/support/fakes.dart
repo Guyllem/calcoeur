@@ -8,6 +8,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Racine des contenus dans les assets.
 const root = 'assets/personalization';
 
+/// Une grille scientifique réduite, comme peut la décrire `calculator.json`.
+const compactKeys = [
+  ['sin', 'cos', 'tan', 'pi', 'deg'],
+  ['ln', 'log', 'e', 'n!', '|x|'],
+  ['x2', 'sqrt', 'nroot', '1/x', 'x10n'],
+];
+
 /// Bundle en mémoire qui publie son manifeste et compte les lectures.
 class FakeAssetBundle extends CachingAssetBundle {
   FakeAssetBundle(

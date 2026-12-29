@@ -4,22 +4,38 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../theme/key_style.dart';
 import '../theme/velvet.dart';
+import 'key_style_scope.dart';
 
 /// La place d'une touche dans la hiérarchie du clavier.
 enum KeyTone {
-  digit(Velvet.plum),
-  function(Velvet.dusk),
-  operator(Velvet.iris),
-  equals(Velvet.violet),
-  heart(Velvet.rosewood),
-  active(Velvet.lilac),
+  digit(Velvet.plum, outlined: Velvet.plumDeep, edge: Velvet.edge),
+  function(Velvet.dusk, outlined: Velvet.duskDeep, edge: Velvet.edge),
+  operator(Velvet.iris, edge: Velvet.edge),
+  equals(Velvet.violet, edge: Velvet.edge),
+  heart(Velvet.rosewood, edge: Velvet.roseEdge),
+  active(Velvet.lilac, edge: Velvet.edge),
   answer(Velvet.mauve),
   firstAnswer(Velvet.rose);
 
-  const KeyTone(this.color);
+  const KeyTone(this._color, {Color? outlined, this._edge})
+    : _outlined = outlined ?? _color;
 
-  final Color color;
+  final Color _color;
+  final Color _outlined;
+  final Color? _edge;
+
+  Color colorIn(KeyStyle style) => switch (style) {
+    KeyStyle.velvet => _color,
+    KeyStyle.outline => _outlined,
+  };
+
+  /// Le liseré de la touche, ou `null` si elle n'en a pas dans ce style.
+  Color? edgeIn(KeyStyle style) => switch (style) {
+    KeyStyle.velvet => null,
+    KeyStyle.outline => _edge,
+  };
 }
 
 /// Une touche mate, qui agit dès que le doigt se pose.
@@ -74,6 +90,7 @@ class VelvetKey extends StatefulWidget {
 }
 
 class _VelvetKeyState extends State<VelvetKey> {
+  static const _edgeWidth = 1.5;
   static const _holdDelay = Duration(milliseconds: 380);
   static const _holdInterval = Duration(milliseconds: 55);
 
@@ -143,7 +160,9 @@ class _VelvetKeyState extends State<VelvetKey> {
   @override
   Widget build(BuildContext context) {
     final isPressed = _fingers.isNotEmpty;
-    final color = widget.tone.color;
+    final style = KeyStyleScope.of(context);
+    final color = widget.tone.colorIn(style);
+    final edge = widget.tone.edgeIn(style);
     return Semantics(
       button: true,
       enabled: widget.enabled,
@@ -167,6 +186,9 @@ class _VelvetKeyState extends State<VelvetKey> {
           padding: const EdgeInsets.symmetric(horizontal: 4),
           decoration: BoxDecoration(
             color: isPressed ? Color.lerp(color, Velvet.ink, 0.16) : color,
+            border: edge == null
+                ? null
+                : Border.all(color: edge, width: _edgeWidth),
             borderRadius: BorderRadius.circular(
               isPressed ? widget.radius * 0.6 : widget.radius,
             ),

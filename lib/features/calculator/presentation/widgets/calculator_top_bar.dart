@@ -8,9 +8,13 @@ import '../../../../core/widgets/stroke_icon.dart';
 import '../../domain/angle_unit.dart';
 import '../../domain/expression_speech.dart';
 import '../../domain/number_text.dart';
+import '../../domain/panel_layout.dart';
 import '../calculator_controller.dart';
 
 /// La barre du haut : unité d'angle, mémoire et historique.
+///
+/// L'unité d'angle n'est là que pendant qu'on s'en sert, volet scientifique
+/// ouvert, et seulement si le volet n'a pas sa propre touche.
 ///
 /// [note] occupe la place libre au centre : c'est là qu'arrivent les messages
 /// secrets, sans rien cacher du calcul.
@@ -18,6 +22,8 @@ class CalculatorTopBar extends StatelessWidget {
   const CalculatorTopBar({
     super.key,
     required this.controller,
+    required this.panel,
+    required this.panelOpenness,
     required this.onOpenHistory,
     required this.note,
   });
@@ -25,6 +31,11 @@ class CalculatorTopBar extends StatelessWidget {
   static const height = 48.0;
 
   final CalculatorController controller;
+  final PanelLayout panel;
+
+  /// L'ouverture du volet scientifique, de 0 à 1.
+  final Animation<double> panelOpenness;
+
   final VoidCallback onOpenHistory;
   final Widget note;
 
@@ -34,8 +45,9 @@ class CalculatorTopBar extends StatelessWidget {
     child: Row(
       children: [
         const SizedBox(width: 12),
-        _AngleToggle(controller),
-        _MemoryIndicator(controller),
+        if (panel.needsAngleButton)
+          _WhileOpen(panelOpenness, child: _AngleToggle(controller)),
+        if (panel.hasMemory) _MemoryIndicator(controller),
         Expanded(child: Center(child: note)),
         _BarButton(
           semanticLabel: 'Historique',
@@ -45,6 +57,29 @@ class CalculatorTopBar extends StatelessWidget {
         const SizedBox(width: 12),
       ],
     ),
+  );
+}
+
+/// Fait place à [child] à mesure que le volet s'ouvre. Volet fermé, il n'est pas
+/// construit.
+class _WhileOpen extends StatelessWidget {
+  const _WhileOpen(this.openness, {required this.child});
+
+  final Animation<double> openness;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: openness,
+    builder: (context, child) => openness.isDismissed
+        ? const SizedBox.shrink()
+        : SizeTransition(
+            axis: Axis.horizontal,
+            sizeFactor: openness,
+            alignment: Alignment.centerLeft,
+            child: FadeTransition(opacity: openness, child: child),
+          ),
+    child: child,
   );
 }
 
@@ -106,9 +141,7 @@ class _AngleToggle extends StatelessWidget {
     builder: (context, unit, _) {
       final isDegrees = unit == AngleUnit.degrees;
       return _BarButton(
-        semanticLabel: isDegrees
-            ? 'Angles en degrés. Passer en radians'
-            : 'Angles en radians. Passer en degrés',
+        semanticLabel: speakAngleSwitch(unit),
         onPressed: controller.toggleAngleUnit,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
@@ -118,7 +151,7 @@ class _AngleToggle extends StatelessWidget {
             color: isDegrees ? Velvet.dusk : Velvet.iris,
           ),
           child: _BarText(
-            isDegrees ? 'Deg' : 'Rad',
+            unit.symbol,
             color: isDegrees ? Velvet.mist : Velvet.lilac,
           ),
         ),

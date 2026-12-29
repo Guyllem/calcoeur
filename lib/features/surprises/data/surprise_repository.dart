@@ -1,11 +1,10 @@
-import 'dart:convert';
-
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/personalization/personal_json.dart';
+import '../../../core/personalization/personalization_paths.dart';
 import '../../../core/storage/device_storage.dart';
 import '../domain/game.dart';
-import '../domain/personalization_paths.dart';
 import '../domain/surprise.dart';
 import '../domain/surprise_contents.dart';
 
@@ -27,8 +26,8 @@ final class SurpriseRepository {
   Future<SurpriseContents> loadContents() async {
     final assets = await _listAssets();
     final (messages, game) = await (
-      _loadJson<List<Object?>>('messages', assets),
-      _loadJson<Map<String, Object?>>('game', assets),
+      loadPersonalJson<List<Object?>>(_bundle, 'messages', among: assets),
+      loadPersonalJson<Map<String, Object?>>(_bundle, 'game', among: assets),
     ).wait;
     final sounds = {
       for (final asset in assets)
@@ -65,26 +64,5 @@ final class SurpriseRepository {
     } catch (_) {
       return const {};
     }
-  }
-
-  /// Contenu du fichier personnel [name] ou, s'il est absent ou invalide, de
-  /// son exemple.
-  Future<T?> _loadJson<T extends Object>(
-    String name,
-    Set<String> assets,
-  ) async {
-    for (final path in [
-      PersonalizationPaths.personal(name),
-      PersonalizationPaths.example(name),
-    ]) {
-      if (!assets.contains(path)) continue;
-      try {
-        final json = jsonDecode(await _bundle.loadString(path, cache: false));
-        if (json is T) return json;
-      } catch (_) {
-        continue;
-      }
-    }
-    return null;
   }
 }

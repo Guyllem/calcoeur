@@ -13,15 +13,17 @@ Calculatrice scientifique Android (Flutter) que l'on personnalise pour l'offrir.
 
 - **Feature-first** dans `lib/features/`, chaque feature découpée en `domain/` (Dart pur), `data/` et `presentation/`.
   Elles ne se connaissent pas : `lib/app.dart` les relie, et `lib/core/` porte ce qu'elles partagent (couleurs,
-  touches, icônes, nombres décimaux, stockage, fenêtre Android).
+  touches, icônes, nombres décimaux, stockage, contenus personnels, fenêtre Android).
 - État : `ChangeNotifier` et `ValueNotifier` de Flutter, sans librairie. Un appui ne reconstruit que l'affichage.
 - Une expression est une `List<Token>`, saisie par `Entry` (immuable). `parseExpression` en fait un arbre `Node`,
   qui sert au calcul (`Evaluator`), au dessin (`MathLayout`), à la copie (`writeText`) et à TalkBack
   (`speakExpression`). Un nouvel élément se déclare dans `token.dart`, puis l'analyseur Dart signale chaque `switch` à
   compléter ; un opérateur demande aussi sa priorité dans `expression_parser.dart`.
+- Une touche du volet scientifique se déclare dans `PanelKey` (`panel_layout.dart`) et dans `Calculator.kt`, sous le même
+  nom.
 - Les nombres sont des `Decimal` de 100 chiffres. On arrondit à 12 chiffres à l'affichage, jamais avant.
 - `android/buildSrc` génère le nom et l'icône depuis `assets/personalization` et vérifie les contenus. Ses règles
-  suivent celles de `lib/features/surprises/domain` : les modifier ensemble.
+  suivent celles de `lib/features/surprises/domain` et de `CalculatorSetup` : les modifier ensemble.
 
 ## Conventions
 

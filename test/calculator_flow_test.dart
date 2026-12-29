@@ -426,6 +426,7 @@ void main() {
           {'text': 'Coucou'},
         ],
       );
+      await app.togglePanel();
       await app.type('12+3');
       await tester.longPress(find.byType(CalculatorDisplay));
       await tester.pumpAndSettle();
@@ -739,8 +740,8 @@ void main() {
   ) async {
     final app = AppRobot(tester);
     await app.open();
-    await app.press('Angles en degrés. Passer en radians');
     await app.togglePanel();
+    await app.press('Angles en degrés. Passer en radians');
     await app.press('Sinus');
     await app.type('1=');
     await app.togglePanel();

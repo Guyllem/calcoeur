@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/app_robot.dart';
+import 'support/fakes.dart';
 
 /// Rien ne déborde, du plus petit téléphone à la tablette, quelle que soit la
 /// taille de texte choisie. Un débordement lève une exception et fait échouer
@@ -105,6 +106,43 @@ void main() {
         await app.press('Une surprise');
         await tester.pumpAndSettle();
         expect(find.textContaining('Je pense à toi'), findsOneWidget);
+      });
+    }
+  }
+
+  const layouts = {
+    'réduit': compactKeys,
+    'd’une touche': [
+      ['sqrt'],
+    ],
+    'inégal': [
+      ['sin', 'cos', 'tan', 'deg', 'pi', 'e'],
+      ['ln'],
+    ],
+  };
+
+  for (final MapEntry(key: layout, value: keys) in layouts.entries) {
+    for (final MapEntry(key: name, value: size) in sizes.entries) {
+      testWidgets('volet $layout, écran $name', (tester) async {
+        for (final textScale in [1.0, 2.0]) {
+          final app = AppRobot(tester);
+          await app.open(
+            size: size,
+            textScale: textScale,
+            calculator: {'keys': keys},
+          );
+          await app.type('1234567,891*98765432');
+          final closed = tester.getSize(find.byType(Keypad)).height;
+          await app.togglePanel();
+          expectWholeLines(tester);
+          final open = tester.getSize(find.byType(Keypad)).height;
+          expect(open, lessThanOrEqualTo(closed));
+          final screen = Offset.zero & size;
+          for (final type in [CalculatorDisplay, Keypad]) {
+            final area = tester.getRect(find.byType(type));
+            expect(screen.expandToInclude(area), screen, reason: '$type');
+          }
+        }
       });
     }
   }

@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:calcoeur/app.dart';
 import 'package:calcoeur/features/calculator/data/calculator_storage.dart';
+import 'package:calcoeur/features/calculator/domain/calculator_setup.dart';
 import 'package:calcoeur/features/calculator/presentation/widgets/display_semantics.dart';
 import 'package:calcoeur/features/surprises/data/surprise_repository.dart';
 import 'package:flutter/material.dart';
@@ -50,6 +51,7 @@ class AppRobot {
   Future<void> open({
     List<Object?> messages = const [],
     Object? game = const {'enabled': false},
+    Map<String, Object?> calculator = const {},
     Map<String, Uint8List> media = const {},
     Size size = const Size(411, 923),
     double textScale = 1,
@@ -97,6 +99,7 @@ class AppRobot {
         bundle: bundle,
         child: CalcoeurApp(
           key: UniqueKey(),
+          setup: CalculatorSetup.fromJson(calculator),
           storage: CalculatorStorage(preferences),
           surprises: SurpriseRepository(
             bundle: bundle,

@@ -116,6 +116,7 @@ rien n’est obligatoire.
 |---|---|
 | `app.json` | le nom de l’app et son identité |
 | `icon.png` | son icône ; une simple photo carrée convient |
+| `calculator.json` | le style des touches et les fonctions du clavier scientifique |
 | `messages.json` | les messages, leurs sons, ceux qui restent secrets |
 | `game.json` | le mini-jeu |
 | `images/`, `gifs/`, `audio/` | les photos, les gifs et les sons |
@@ -235,11 +236,14 @@ fvm dart format lib test
 ```
 lib/
 ├── app.dart                 assemble les deux fonctionnalités
-├── core/                    couleurs, touches, icônes, nombres, stockage, fenêtre
+├── core/                    couleurs, touches, icônes, nombres, stockage, fenêtre,
+│                            lecture des contenus personnels
 └── features/
     ├── calculator/
-    │   ├── domain/          saisie, analyseur, calcul, écriture : du Dart pur
-    │   ├── data/            mémoire, unité d’angle, historique, saisie en cours
+    │   ├── domain/          saisie, analyseur, calcul, écriture, grille de
+    │   │                    touches : du Dart pur
+    │   ├── data/            mémoire, unité d’angle, historique, saisie en
+    │   │                    cours, style et touches choisis
     │   └── presentation/    contrôleur, écriture mathématique, écran
     └── surprises/
         ├── domain/          messages, images, jeu et tirage : du Dart pur
@@ -260,8 +264,10 @@ Quelques choix qui expliquent le reste :
   effacement annule exactement un appui.
 - **L’état tient dans `ChangeNotifier` et `ValueNotifier`.** Un appui ne reconstruit que
   l’affichage, et un test le vérifie.
-- **La calculatrice n’attend jamais les surprises.** Les contenus se chargent après la
-  première image, et les photos sont décodées à la taille de l’écran.
+- **La calculatrice n’attend jamais les surprises.** Messages, photos et
+  jeu se chargent après la première image, et les photos sont décodées à la taille de
+  l’écran. Seul `calculator.json` est lu avant, pour que les touches ne changent pas sous
+  les yeux.
 - **Le nom et l’icône sont générés par Gradle** depuis `assets/personalization`, sans
   toucher aux fichiers suivis par Git.
 
