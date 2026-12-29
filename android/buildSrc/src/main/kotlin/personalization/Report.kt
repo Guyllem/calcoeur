@@ -6,12 +6,19 @@ internal class Report {
     val warnings = mutableListOf<String>()
 }
 
-/** Endroit d'un fichier JSON : précède chaque erreur signalée à [report]. */
+/** Endroit d'un fichier JSON : précède chaque problème signalé à [report]. */
 internal class Place(private val file: String, val report: Report, private val label: String? = null) {
     /** Le même fichier, à l'endroit nommé [label] : « message 3 », par exemple. */
     fun at(label: String) = Place(file, report, listOfNotNull(this.label, label).joinToString())
 
     fun error(value: JsonValue, problem: String) {
-        report.errors += listOfNotNull(file, "ligne ${value.line}", label).joinToString() + " : $problem"
+        report.errors += describe(value, problem)
     }
+
+    fun warn(value: JsonValue, problem: String) {
+        report.warnings += describe(value, problem)
+    }
+
+    private fun describe(value: JsonValue, problem: String) =
+        listOfNotNull(file, "ligne ${value.line}", label).joinToString() + " : $problem"
 }

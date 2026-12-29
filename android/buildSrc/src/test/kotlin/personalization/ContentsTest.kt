@@ -45,6 +45,17 @@ class ContentsTest {
     }
 
     @Test
+    fun `verifie le style et les touches`() {
+        write("calculator.example.json", """{ "style": "velvet", "keys": [["sin", "cos"]] }""")
+        check()
+        assertEquals(emptyList(), report.errors + report.warnings)
+
+        write("calculator.json", """{ "style": "neon" }""")
+        check()
+        report.errors.assertOnly("calculator.json, ligne 1", "« neon »")
+    }
+
+    @Test
     fun `explique un fichier qui n'est pas en UTF-8 et tolere une marque d'ordre`() {
         root.resolve("messages.json").writeText("""[ { "text": "été" } ]""", Charsets.ISO_8859_1)
         write("game.json", "\uFEFF{ \"enabled\": false }")
@@ -92,6 +103,8 @@ class ContentsTest {
             "app.example copie.json" to "app.json",
             "game (1).json" to "game.json",
             "Game.json.txt" to "game.json",
+            "calculator - Copie.json" to "calculator.json",
+            "calculator.json.txt" to "calculator.json",
             "icon.png.jpg" to "icon.png",
             "icon.png.png" to "icon.png",
             "icon.jpg" to "icon.png",
