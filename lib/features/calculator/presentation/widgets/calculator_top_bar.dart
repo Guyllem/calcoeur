@@ -60,7 +60,8 @@ class CalculatorTopBar extends StatelessWidget {
   );
 }
 
-/// Montre [child] en fondu avec le volet. Volet fermé, il n'est pas construit.
+/// Fait place à [child] à mesure que le volet s'ouvre. Volet fermé, il n'est pas
+/// construit.
 class _WhileOpen extends StatelessWidget {
   const _WhileOpen(this.openness, {required this.child});
 
@@ -72,7 +73,12 @@ class _WhileOpen extends StatelessWidget {
     animation: openness,
     builder: (context, child) => openness.isDismissed
         ? const SizedBox.shrink()
-        : FadeTransition(opacity: openness, child: child),
+        : SizeTransition(
+            axis: Axis.horizontal,
+            sizeFactor: openness,
+            alignment: Alignment.centerLeft,
+            child: FadeTransition(opacity: openness, child: child),
+          ),
     child: child,
   );
 }

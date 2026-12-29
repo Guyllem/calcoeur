@@ -68,6 +68,29 @@ void main() {
     expect(app.key(toRadians), findsNothing);
   });
 
+  testWidgets('le bouton Deg pousse la barre sans à-coup', (tester) async {
+    final app = AppRobot(tester);
+    await app.open();
+    await app.togglePanel();
+    await app.type('5');
+    await app.press('Ajouter à la mémoire');
+    await app.togglePanel();
+    double left() => tester.getTopLeft(find.text('M')).dx;
+
+    final closed = left();
+    for (var toggle = 0; toggle < 2; toggle++) {
+      await tester.tap(app.key('Fonctions scientifiques'));
+      var previous = left();
+      for (var i = 0; i < 25; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect((left() - previous).abs(), lessThan(12));
+        previous = left();
+      }
+      await tester.pumpAndSettle();
+      expect(left(), toggle == 0 ? greaterThan(closed + 40) : closed);
+    }
+  });
+
   testWidgets('sans fonction d’angle, aucun bouton Deg', (tester) async {
     final app = AppRobot(tester);
     await app.open(
