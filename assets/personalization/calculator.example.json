@@ -1,0 +1,9 @@
+{
+  "style": "velvet",
+  "keys": [
+    ["MC", "MR", "M+", "M-", "Ans", "x10n"],
+    ["n!", "nCr", "nPr", "|x|", "1/x", "e"],
+    ["ln", "log", "x2", "nroot", "cbrt", "pi"],
+    ["inv", "hyp", "sin", "cos", "tan", "sqrt"]
+  ]
+}
