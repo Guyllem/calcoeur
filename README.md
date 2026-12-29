@@ -9,12 +9,12 @@
 <img src="docs/captures/calcul.png" width="24%" alt="Un calcul avec une racine carrée et son résultat">
 <img src="docs/captures/scientifique.png" width="24%" alt="Le clavier scientifique ouvert">
 <img src="docs/captures/coeur.png" width="24%" alt="Une photo qui se découvre à travers un cœur">
-<img src="docs/captures/message.png" width="24%" alt="Un petit mot : Tu me manques. Arrondi au supérieur.">
+<img src="docs/captures/message.png" width="24%" alt="Un message : Pause. Respire. Prends un biscuit.">
 
 </div>
 
 Calcœur est une vraie calculatrice, faite pour servir tous les jours. Elle a juste
-une touche de plus que les autres : un cœur. Il tire au hasard un petit mot, une
+une touche de plus que les autres : un cœur. Il tire au hasard un message, une
 photo, un gif ou un mini-jeu, que vous avez préparés pour une seule personne.
 
 Vous déposez vos contenus dans un dossier, vous construisez l’app, vous l’envoyez.
@@ -116,7 +116,7 @@ rien n’est obligatoire.
 |---|---|
 | `app.json` | le nom de l’app et son identité |
 | `icon.png` | son icône ; une simple photo carrée convient |
-| `messages.json` | les petits mots, leurs sons, les messages secrets |
+| `messages.json` | les messages, leurs sons, ceux qui restent secrets |
 | `game.json` | le mini-jeu |
 | `images/`, `gifs/`, `audio/` | les photos, les gifs et les sons |
 
