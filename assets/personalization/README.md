@@ -7,7 +7,7 @@ pas est remplacé par le contenu d’exemple.
 |---|---|
 | `app.json` | le nom de l’app et son identité |
 | `icon.png` | son icône : une image carrée, 1024 × 1024 pixels de préférence |
-| `messages.json` | les petits mots |
+| `messages.json` | les messages |
 | `game.json` | le mini-jeu |
 | `images/` | les photos : `.jpg`, `.png`, `.webp`, `.gif`, `.bmp`, `.heic`, `.avif` |
 | `gifs/` | les images animées : `.gif`, `.webp` |
