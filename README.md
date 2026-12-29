@@ -264,8 +264,10 @@ Quelques choix qui expliquent le reste :
   effacement annule exactement un appui.
 - **L’état tient dans `ChangeNotifier` et `ValueNotifier`.** Un appui ne reconstruit que
   l’affichage, et un test le vérifie.
-- **La calculatrice n’attend jamais les surprises.** Les contenus se chargent après la
-  première image, et les photos sont décodées à la taille de l’écran.
+- **La calculatrice n’attend jamais les surprises.** Messages, photos et
+  jeu se chargent après la première image, et les photos sont décodées à la taille de
+  l’écran. Seul `calculator.json` est lu avant, pour que les touches ne changent pas sous
+  les yeux.
 - **Le nom et l’icône sont générés par Gradle** depuis `assets/personalization`, sans
   toucher aux fichiers suivis par Git.
 

@@ -61,7 +61,8 @@ Reconstruisez ensuite l’app : vos contenus y sont embarqués à ce moment-là.
 |---|---|
 | `sin`, `cos`, `tan` | la trigonométrie |
 | `deg` | passe des degrés aux radians |
-| `inv`, `hyp` | les fonctions inverses et hyperboliques, sur les touches voisines |
+| `inv` | bascule `sin`, `cos`, `tan`, `ln` et `log` vers leurs fonctions inverses |
+| `hyp` | bascule `sin`, `cos` et `tan` vers leurs versions hyperboliques |
 | `ln`, `log` | les logarithmes, népérien et décimal |
 | `e`, `pi` | les constantes e et π |
 | `x2`, `1/x` | le carré et l’inverse |
