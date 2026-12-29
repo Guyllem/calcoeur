@@ -17,6 +17,14 @@ abstract final class Velvet {
   /// Les touches de chiffres.
   static const plum = Color(0xFF32253A);
 
+  /// Les mêmes, un peu plus sombres pour faire ressortir leur liseré.
+  static const duskDeep = Color(0xFF21172A);
+  static const plumDeep = Color(0xFF2B1F35);
+
+  /// Le liseré des touches, et celui de la touche cœur.
+  static const edge = Color(0xFF8350C8);
+  static const roseEdge = Color(0xFFC0607C);
+
   /// Les touches d'opérateurs.
   static const iris = Color(0xFF402E55);
 

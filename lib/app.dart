@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'core/french_localizations.dart';
 import 'core/theme/velvet.dart';
+import 'core/widgets/key_style_scope.dart';
 import 'features/calculator/data/calculator_storage.dart';
 import 'features/calculator/data/entry_keeper.dart';
 import 'features/calculator/domain/calculator_setup.dart';
@@ -32,25 +33,28 @@ class CalcoeurApp extends StatelessWidget {
   final SurpriseRepository? surprises;
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    debugShowCheckedModeBanner: false,
-    color: Velvet.night,
-    supportedLocales: const [FrenchLocalizations.locale],
-    localizationsDelegates: FrenchLocalizations.delegates,
-    theme: ThemeData(
-      brightness: Brightness.dark,
-      fontFamily: Velvet.fontFamily,
-      colorScheme: const ColorScheme.dark(
-        surface: Velvet.panel,
-        onSurface: Velvet.ink,
-        primary: Velvet.lilac,
-        onPrimary: Velvet.night,
+  Widget build(BuildContext context) => KeyStyleScope(
+    style: setup.style,
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      color: Velvet.night,
+      supportedLocales: const [FrenchLocalizations.locale],
+      localizationsDelegates: FrenchLocalizations.delegates,
+      theme: ThemeData(
+        brightness: Brightness.dark,
+        fontFamily: Velvet.fontFamily,
+        colorScheme: const ColorScheme.dark(
+          surface: Velvet.panel,
+          onSurface: Velvet.ink,
+          primary: Velvet.lilac,
+          onPrimary: Velvet.night,
+        ),
       ),
-    ),
-    home: _Home(
-      setup: setup,
-      storage: storage ?? CalculatorStorage(),
-      surprises: surprises ?? SurpriseRepository(),
+      home: _Home(
+        setup: setup,
+        storage: storage ?? CalculatorStorage(),
+        surprises: surprises ?? SurpriseRepository(),
+      ),
     ),
   );
 }

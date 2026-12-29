@@ -251,9 +251,12 @@ void main() {
     final pairs = {
       'chiffre sur touche': (Velvet.ink, Velvet.plum),
       'fonction sur touche': (Velvet.ink, Velvet.dusk),
+      'chiffre sur touche à liseré': (Velvet.ink, Velvet.plumDeep),
+      'fonction sur touche à liseré': (Velvet.ink, Velvet.duskDeep),
       'opérateur sur touche': (Velvet.lilac, Velvet.iris),
       '« = » sur violet': (Velvet.ink, Velvet.violet),
       'bascule éteinte': (Velvet.lilac, Velvet.dusk),
+      'bascule éteinte à liseré': (Velvet.lilac, Velvet.duskDeep),
       'bascule allumée': (Velvet.night, Velvet.lilac),
       'cœur sur sa touche': (Velvet.rose, Velvet.rosewood),
       'texte secondaire': (Velvet.mist, Velvet.night),
