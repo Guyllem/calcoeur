@@ -48,6 +48,7 @@ class CalcoeurApp extends StatelessWidget {
       ),
     ),
     home: _Home(
+      setup: setup,
       storage: storage ?? CalculatorStorage(),
       surprises: surprises ?? SurpriseRepository(),
     ),
@@ -55,8 +56,13 @@ class CalcoeurApp extends StatelessWidget {
 }
 
 class _Home extends StatefulWidget {
-  const _Home({required this.storage, required this.surprises});
+  const _Home({
+    required this.setup,
+    required this.storage,
+    required this.surprises,
+  });
 
+  final CalculatorSetup setup;
   final CalculatorStorage storage;
   final SurpriseRepository surprises;
 
@@ -105,6 +111,7 @@ class _HomeState extends State<_Home> {
   @override
   Widget build(BuildContext context) => CalculatorScreen(
     controller: _calculator,
+    panel: widget.setup.panel,
     heart: SurpriseKey(_surprises),
     note: ListenableBuilder(
       listenable: _calculator,

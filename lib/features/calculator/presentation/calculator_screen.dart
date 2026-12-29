@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/theme/velvet.dart';
+import '../domain/panel_layout.dart';
 import 'calculator_controller.dart';
 import 'widgets/calculator_display.dart';
 import 'widgets/calculator_top_bar.dart';
@@ -16,12 +17,17 @@ class CalculatorScreen extends StatefulWidget {
   const CalculatorScreen({
     super.key,
     required this.controller,
+    required this.panel,
     required this.heart,
     required this.note,
     required this.onOpenHistory,
   });
 
   final CalculatorController controller;
+
+  /// Les touches du volet scientifique.
+  final PanelLayout panel;
+
   final Widget heart;
   final Widget note;
   final VoidCallback onOpenHistory;
@@ -87,11 +93,13 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   );
 
   Widget _layout(double height) {
-    final proportions = _Proportions(height);
+    final proportions = _Proportions(height, widget.panel.rows.length);
     return Column(
       children: [
         CalculatorTopBar(
           controller: widget.controller,
+          panel: widget.panel,
+          panelOpenness: _openness,
           onOpenHistory: widget.onOpenHistory,
           note: widget.note,
         ),
@@ -106,7 +114,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
           height: proportions.panel,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(9, 0, 9, 4),
-            child: ScientificPanel(controller: widget.controller),
+            child: ScientificPanel(
+              controller: widget.controller,
+              layout: widget.panel,
+            ),
           ),
         ),
         AnimatedBuilder(
@@ -158,20 +169,39 @@ class _Unfold extends StatelessWidget {
   );
 }
 
-/// La part de chaque zone, pour une hauteur d'écran donnée.
+/// La part de chaque zone, pour une hauteur d'écran et un nombre de rangées du
+/// volet donnés.
 ///
 /// Le clavier et le volet se partagent la place selon des rangées de référence :
 /// une rangée du volet vaut 0,8 rangée du clavier. Volet ouvert, l'affichage cède
 /// de sa place tant qu'une touche du volet n'atteint pas 48 points de haut.
 final class _Proportions {
-  _Proportions(double height)
-    : _closedRow = math.min((height - _bar) * 0.66 / _keypadRows, 84),
-      _openRow = math.min((height - _bar - _displayBeside(height)) / _rows, 66);
+  _Proportions(this._height, this._panelRows);
+
+  final double _height;
+  final int _panelRows;
+
+  /// Une rangée du clavier quand le volet est fermé.
+  late final double _closedRow = math.min(
+    (_height - _bar) * 0.66 / _keypadRows,
+    84,
+  );
+
+  /// Une rangée du clavier quand le volet est ouvert. Elle ne grandit jamais,
+  /// même si le volet est petit.
+  late final double _openRow = [
+    (_height - _bar - _displayBeside) / _rows,
+    66.0,
+    _closedRow,
+  ].reduce(math.min);
+
+  /// Toutes les rangées, volet compris, en rangées du clavier.
+  double get _rows => _keypadRows + _panelRows * _panelShare;
 
   /// La hauteur de l'affichage quand le volet est ouvert.
-  static double _displayBeside(double height) {
-    final wanted = height * 0.17;
-    final left = height - _bar - _rows * 48 / _panelShare;
+  double get _displayBeside {
+    final wanted = _height * 0.17;
+    final left = _height - _bar - _rows * 48 / _panelShare;
     return left.clamp(math.min(wanted, _shortestDisplay), wanted);
   }
 
@@ -182,12 +212,7 @@ final class _Proportions {
 
   static const _bar = CalculatorTopBar.height + gap;
   static const _keypadRows = 6;
-  static const _panelRows = 4;
   static const _panelShare = 0.8;
-  static const _rows = _keypadRows + _panelRows * _panelShare;
-
-  final double _closedRow;
-  final double _openRow;
 
   double get panel => _openRow * _panelRows * _panelShare + 4;
 
