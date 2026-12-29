@@ -6,6 +6,7 @@ import 'core/french_localizations.dart';
 import 'core/theme/velvet.dart';
 import 'features/calculator/data/calculator_storage.dart';
 import 'features/calculator/data/entry_keeper.dart';
+import 'features/calculator/domain/calculator_setup.dart';
 import 'features/calculator/presentation/calculator_controller.dart';
 import 'features/calculator/presentation/calculator_screen.dart';
 import 'features/calculator/presentation/widgets/history_sheet.dart';
@@ -16,7 +17,15 @@ import 'features/surprises/presentation/surprise_key.dart';
 
 /// L'app : elle assemble la calculatrice et les surprises.
 class CalcoeurApp extends StatelessWidget {
-  const CalcoeurApp({super.key, this.storage, this.surprises});
+  const CalcoeurApp({
+    super.key,
+    this.setup = const CalculatorSetup(),
+    this.storage,
+    this.surprises,
+  });
+
+  /// Le style des touches et le contenu du volet scientifique.
+  final CalculatorSetup setup;
 
   /// Le stockage et les contenus, remplaçables dans les tests.
   final CalculatorStorage? storage;
