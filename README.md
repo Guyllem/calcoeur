@@ -116,6 +116,7 @@ rien n’est obligatoire.
 |---|---|
 | `app.json` | le nom de l’app et son identité |
 | `icon.png` | son icône ; une simple photo carrée convient |
+| `calculator.json` | le style des touches et les fonctions du clavier scientifique |
 | `messages.json` | les messages, leurs sons, ceux qui restent secrets |
 | `game.json` | le mini-jeu |
 | `images/`, `gifs/`, `audio/` | les photos, les gifs et les sons |
@@ -235,11 +236,14 @@ fvm dart format lib test
 ```
 lib/
 ├── app.dart                 assemble les deux fonctionnalités
-├── core/                    couleurs, touches, icônes, nombres, stockage, fenêtre
+├── core/                    couleurs, touches, icônes, nombres, stockage, fenêtre,
+│                            lecture des contenus personnels
 └── features/
     ├── calculator/
-    │   ├── domain/          saisie, analyseur, calcul, écriture : du Dart pur
-    │   ├── data/            mémoire, unité d’angle, historique, saisie en cours
+    │   ├── domain/          saisie, analyseur, calcul, écriture, grille de
+    │   │                    touches : du Dart pur
+    │   ├── data/            mémoire, unité d’angle, historique, saisie en
+    │   │                    cours, style et touches choisis
     │   └── presentation/    contrôleur, écriture mathématique, écran
     └── surprises/
         ├── domain/          messages, images, jeu et tirage : du Dart pur

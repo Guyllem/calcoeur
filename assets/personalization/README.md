@@ -7,6 +7,7 @@ pas est remplacé par le contenu d’exemple.
 |---|---|
 | `app.json` | le nom de l’app et son identité |
 | `icon.png` | son icône : une image carrée, 1024 × 1024 pixels de préférence |
+| `calculator.json` | le style des touches et les fonctions du clavier scientifique |
 | `messages.json` | les messages |
 | `game.json` | le mini-jeu |
 | `images/` | les photos : `.jpg`, `.png`, `.webp`, `.gif`, `.bmp`, `.heic`, `.avif` |
@@ -35,6 +36,44 @@ Reconstruisez ensuite l’app : vos contenus y sont embarqués à ce moment-là.
   par exemple `fr.votrenom.prenom`, sans accent ni espace. Ne la changez plus une fois
   l’app offerte : ce serait une autre app. Avec deux identités différentes, deux versions
   cohabitent sur le même téléphone.
+
+## `calculator.json`
+
+```json
+{
+  "style": "outline",
+  "keys": [
+    ["sin", "cos", "tan", "pi", "deg"],
+    ["ln", "log", "e", "n!", "|x|"],
+    ["x2", "sqrt", "nroot", "1/x", "x10n"]
+  ]
+}
+```
+
+- `style` (facultatif) : `velvet`, des touches mates sans contour, ou `outline`, des
+  touches entourées d’un liseré violet. Sans ce champ, c’est `velvet`.
+- `keys` (facultatif) : les touches qu’ouvre `fx`, rangée par rangée, de haut en bas. De
+  1 à 4 rangées, de 1 à 6 touches chacune, et chaque touche une seule fois. Gardez le même
+  nombre de touches par rangée, pour qu’elles soient alignées. Sans ce champ, le clavier
+  est complet.
+
+| Touche | Ce qu’elle fait |
+|---|---|
+| `sin`, `cos`, `tan` | la trigonométrie |
+| `deg` | passe des degrés aux radians |
+| `inv`, `hyp` | les fonctions inverses et hyperboliques, sur les touches voisines |
+| `ln`, `log` | les logarithmes, népérien et décimal |
+| `e`, `pi` | les constantes e et π |
+| `x2`, `1/x` | le carré et l’inverse |
+| `sqrt`, `cbrt`, `nroot` | les racines carrée, cubique et n-ième |
+| `x10n` | × 10ⁿ, la notation scientifique |
+| `n!`, `nCr`, `nPr` | la factorielle, les combinaisons et les arrangements |
+| `\|x\|` | la valeur absolue |
+| `Ans` | le dernier résultat |
+| `M+`, `M-`, `MR`, `MC` | ajoute à la mémoire, en retire, la rappelle, la vide |
+
+Sans la touche `deg`, un bouton Deg apparaît en haut de l’écran quand le clavier
+scientifique est ouvert, s’il contient `sin`, `cos` ou `tan`.
 
 ## `messages.json`
 
