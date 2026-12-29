@@ -1,3 +1,4 @@
+import 'angle_unit.dart';
 import 'node.dart';
 import 'number_text.dart';
 import 'token.dart';
@@ -44,6 +45,12 @@ String speakToken(Token token) => switch (token) {
   Punctuation.exponent => 'Fois 10 exposant',
   Punctuation.open => 'Parenthèse ouvrante',
   Punctuation.close => 'Parenthèse fermante',
+};
+
+/// Dit l'unité d'angle et ce que fait sa touche, pour le lecteur d'écran.
+String speakAngleSwitch(AngleUnit unit) => switch (unit) {
+  AngleUnit.degrees => 'Angles en degrés. Passer en radians',
+  AngleUnit.radians => 'Angles en radians. Passer en degrés',
 };
 
 /// Dit un résultat, pour le lecteur d'écran.

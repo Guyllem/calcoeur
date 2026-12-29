@@ -1,8 +1,8 @@
 import '../../../core/numbers/calc_error.dart';
 import '../../../core/numbers/decimal.dart';
+import '../../../core/personalization/personalization_paths.dart';
 import 'game.dart';
 import 'json_fields.dart';
-import 'personalization_paths.dart';
 
 /// Ce que la touche cœur peut offrir.
 sealed class Surprise {

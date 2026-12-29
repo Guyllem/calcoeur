@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/app_robot.dart';
+import 'support/fakes.dart';
 
 void main() {
   testWidgets('chaque touche a un nom et une taille confortable', (
@@ -25,6 +26,24 @@ void main() {
     ];
     expect(labels, hasLength(24 + 24));
     expect(labels.toSet(), hasLength(labels.length));
+    handle.dispose();
+  });
+
+  testWidgets('un volet réduit garde des touches confortables', (tester) async {
+    final handle = tester.ensureSemantics();
+    final app = AppRobot(tester);
+    await app.open(
+      size: const Size(360, 760),
+      calculator: {'keys': compactKeys},
+    );
+    await app.togglePanel();
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    final labels = {
+      for (final key in tester.widgetList<VelvetKey>(find.byType(VelvetKey)))
+        key.semanticLabel,
+    };
+    expect(labels, hasLength(24 + 15));
     handle.dispose();
   });
 
@@ -91,8 +110,8 @@ void main() {
   ) async {
     final app = AppRobot(tester);
     await app.open();
-    await app.press('Angles en degrés. Passer en radians');
     await app.togglePanel();
+    await app.press('Angles en degrés. Passer en radians');
     await app.press('Cosinus');
     await app.type('0)=');
     await app.press('Historique');
@@ -232,9 +251,12 @@ void main() {
     final pairs = {
       'chiffre sur touche': (Velvet.ink, Velvet.plum),
       'fonction sur touche': (Velvet.ink, Velvet.dusk),
+      'chiffre sur touche à liseré': (Velvet.ink, Velvet.plumDeep),
+      'fonction sur touche à liseré': (Velvet.ink, Velvet.duskDeep),
       'opérateur sur touche': (Velvet.lilac, Velvet.iris),
       '« = » sur violet': (Velvet.ink, Velvet.violet),
       'bascule éteinte': (Velvet.lilac, Velvet.dusk),
+      'bascule éteinte à liseré': (Velvet.lilac, Velvet.duskDeep),
       'bascule allumée': (Velvet.night, Velvet.lilac),
       'cœur sur sa touche': (Velvet.rose, Velvet.rosewood),
       'texte secondaire': (Velvet.mist, Velvet.night),
