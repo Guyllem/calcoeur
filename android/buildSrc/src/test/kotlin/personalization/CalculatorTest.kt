@@ -11,6 +11,7 @@ class CalculatorTest {
             "{}",
             """{ "style": "velvet" }""",
             """{ "style": "outline" }""",
+            """{ "style": "hairline" }""",
             """{ "keys": [["deg"]] }""",
             """{ "keys": [
                 ["MC", "MR", "M+", "M-", "Ans", "x10n"], ["n!", "nCr", "nPr", "|x|", "1/x", "e"],
@@ -22,7 +23,7 @@ class CalculatorTest {
 
     @Test
     fun `refuse un style inconnu`() {
-        errors("""{ "style": "neon" }""").assertOnly("calculator.json, ligne 1", "« neon »", "velvet", "outline")
+        errors("""{ "style": "neon" }""").assertOnly("calculator.json, ligne 1", "« neon »", "velvet", "outline", "hairline")
     }
 
     @Test
