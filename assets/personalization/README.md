@@ -50,8 +50,9 @@ Reconstruisez ensuite l’app : vos contenus y sont embarqués à ce moment-là.
 }
 ```
 
-- `style` (facultatif) : `velvet`, des touches mates sans contour, ou `outline`, des
-  touches entourées d’un liseré violet. Sans ce champ, c’est `velvet`.
+- `style` (facultatif) : `velvet`, des touches mates sans contour ; `outline`, des
+  touches entourées d’un liseré violet ; `hairline`, le même liseré, plus fin et plus
+  doux. Sans ce champ, c’est `velvet`.
 - `keys` (facultatif) : les touches qu’ouvre `fx`, rangée par rangée, de haut en bas. De
   1 à 4 rangées, de 1 à 6 touches chacune, et chaque touche une seule fois. Gardez le même
   nombre de touches par rangée, pour qu’elles soient alignées. Sans ce champ, le clavier

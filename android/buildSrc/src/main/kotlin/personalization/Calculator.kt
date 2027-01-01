@@ -5,7 +5,7 @@ private const val ROW_EXAMPLE = """["sin", "cos", "tan"]"""
 private const val MAX_ROWS = 4
 private const val MAX_KEYS = 6
 
-private val STYLES = listOf("velvet", "outline")
+private val STYLES = listOf("velvet", "outline", "hairline")
 
 /** Touches du volet scientifique, sous les noms que l'app connaît (`PanelKey`). */
 private val KEYS = listOf(

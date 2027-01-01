@@ -5,4 +5,7 @@ enum KeyStyle {
 
   /// Des touches un peu plus sombres, entourées d'un liseré violet.
   outline,
+
+  /// Les mêmes touches, avec un liseré plus mince et plus doux.
+  hairline,
 }

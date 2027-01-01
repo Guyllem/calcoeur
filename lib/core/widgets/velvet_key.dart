@@ -28,13 +28,16 @@ enum KeyTone {
 
   Color colorIn(KeyStyle style) => switch (style) {
     KeyStyle.velvet => _color,
-    KeyStyle.outline => _outlined,
+    KeyStyle.outline || KeyStyle.hairline => _outlined,
   };
 
   /// Le liseré de la touche, ou `null` si elle n'en a pas dans ce style.
-  Color? edgeIn(KeyStyle style) => switch (style) {
-    KeyStyle.velvet => null,
-    KeyStyle.outline => _edge,
+  Border? borderIn(KeyStyle style) => switch ((style, _edge)) {
+    (KeyStyle.velvet, _) || (_, null) => null,
+    (KeyStyle.outline, final edge?) => Border.all(color: edge, width: 1.5),
+    (KeyStyle.hairline, final edge?) => Border.all(
+      color: edge.withValues(alpha: 0.6),
+    ),
   };
 }
 
@@ -90,7 +93,6 @@ class VelvetKey extends StatefulWidget {
 }
 
 class _VelvetKeyState extends State<VelvetKey> {
-  static const _edgeWidth = 1.5;
   static const _holdDelay = Duration(milliseconds: 380);
   static const _holdInterval = Duration(milliseconds: 55);
 
@@ -162,7 +164,6 @@ class _VelvetKeyState extends State<VelvetKey> {
     final isPressed = _fingers.isNotEmpty;
     final style = KeyStyleScope.of(context);
     final color = widget.tone.colorIn(style);
-    final edge = widget.tone.edgeIn(style);
     return Semantics(
       button: true,
       enabled: widget.enabled,
@@ -186,9 +187,7 @@ class _VelvetKeyState extends State<VelvetKey> {
           padding: const EdgeInsets.symmetric(horizontal: 4),
           decoration: BoxDecoration(
             color: isPressed ? Color.lerp(color, Velvet.ink, 0.16) : color,
-            border: edge == null
-                ? null
-                : Border.all(color: edge, width: _edgeWidth),
+            border: widget.tone.borderIn(style),
             borderRadius: BorderRadius.circular(
               isPressed ? widget.radius * 0.6 : widget.radius,
             ),
